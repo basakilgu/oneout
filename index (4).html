@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Out</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f7f3ec'/><text x='16' y='22' text-anchor='middle' font-size='18' font-family='Georgia,serif' fill='%237a5c1e'>✦</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f2eb;--surface:#ece6dc;--surface2:#e2dbd0;--border:#d0c9bc;
+  --text:#252018;--muted:#97908a;--accent:#7a5c1e;--accentL:#c9a55a;
+  --energy:#3a6b50;--weight:#883827;--eco:#366054;--health:#3a5f78;--r:4px;
+  --shadow:0 1px 4px rgba(37,32,24,.07);--shadow-md:0 2px 10px rgba(37,32,24,.09);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono','Courier New',monospace;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 0 76px;}
+.app{width:100%;max-width:560px;padding:24px 20px 0;}
+.progress-bar{position:fixed;top:0;left:0;height:3px;background:var(--accent);transition:width .4s ease;z-index:300;opacity:.7;}
+
+/* ── HEADER ── */
+.header{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:28px;opacity:0;animation:fadeUp .7s ease .1s forwards;}
+.logo{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;letter-spacing:.05em;}
+.logo em{font-style:italic;color:var(--accent);}
+.header-right{display:flex;gap:7px;align-items:center;}
+.profile-btn{background:none;border:1px solid var(--border);color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.14em;padding:5px 10px;
+  cursor:pointer;transition:all .2s;border-radius:var(--r);text-transform:uppercase;}
+.profile-btn:hover{border-color:var(--accent);color:var(--accent);}
+.lang-toggle{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.lang-btn{background:none;border:none;color:var(--muted);font-family:'DM Mono',monospace;
+  font-size:9px;letter-spacing:.12em;padding:5px 9px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.lang-btn.active{background:var(--accent);color:var(--bg);}
+
+/* ── SCREENS & TABS ── */
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+.screen{display:none;}.screen.active{display:block;animation:fadeUp .35s ease forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);
+  border-top:1px solid var(--border);display:flex;z-index:200;}
+.nav-btn{flex:1;background:none;border:none;padding:10px 0 13px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);transition:color .2s;line-height:1.3;text-align:center;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn.nav-secondary{opacity:.45;}
+.nav-btn.nav-secondary.active{opacity:1;}
+.nav-icon{font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;}
+
+/* ── CLOUD FIGURE ── */
+.figure-wrap{display:flex;justify-content:center;margin-bottom:24px;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.cloud-floating{animation:float 3.5s ease-in-out infinite;}
+.cloud-hint{text-align:center;font-family:'Cormorant Garamond',serif;font-size:13px;
+  font-style:italic;color:var(--muted);margin-top:-14px;margin-bottom:16px;
+  transition:opacity .5s ease;opacity:0.8;}
+/* First-use: hide advanced elements */
+.first-use .meta-row,
+.first-use .pending-hint{display:none!important;}
+.first-use .cloud-hint{display:block;}
+.has-history .cloud-hint{display:none;}
+
+/* ── COLLECTIONS ── */
+.coll-bar{margin-bottom:14px;}
+.coll-row{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;}
+.coll-row::-webkit-scrollbar{display:none;}
+.coll-chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:4px 12px;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+.coll-chip.active{background:var(--accent);border-color:var(--accent);color:var(--bg);}
+.coll-chip:hover:not(.active){border-color:var(--accent);color:var(--accent);}
+.coll-add{background:none;border:1px dashed var(--border);border-radius:20px;
+  padding:4px 12px;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.13em;
+  color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+.coll-add:hover{border-color:var(--accent);color:var(--accent);}
+.coll-note{font-size:9px;letter-spacing:.1em;color:var(--muted);margin-top:5px;}
+
+/* ── INTRO ── */
+.intro-label{font-size:9px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.intro-title{font-family:'Cormorant Garamond',serif;font-size:clamp(32px,7vw,50px);
+  font-weight:300;line-height:1.1;margin-bottom:12px;}
+.intro-title em{font-style:italic;color:var(--accent);}
+.intro-sub{font-size:11px;color:var(--muted);line-height:1.9;margin-bottom:22px;letter-spacing:.03em;}
+.meta-row{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;}
+.meta-chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:4px 12px;display:flex;align-items:center;gap:6px;box-shadow:var(--shadow);}
+.meta-label{font-size:8px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;}
+.meta-val{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:300;color:var(--accent);}
+.field-label{font-size:9px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+.active-coll-indicator{display:inline-block;background:var(--accent);color:var(--bg);
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 12px;border-radius:20px;margin-bottom:12px;cursor:pointer;transition:opacity .2s;}
+.active-coll-indicator:hover{opacity:.8;}
+.field-input{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text);font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:300;
+  padding:12px 16px;outline:none;width:100%;transition:border-color .2s;letter-spacing:.02em;margin-bottom:7px;
+  box-shadow:var(--shadow);}
+.field-input::placeholder{color:var(--muted);font-style:italic;}
+.field-input:focus{border-color:var(--accent);background:#fff;}
+.pending-hint{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;}
+.ph-label{font-size:9px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.chip-list{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:4px 12px;font-family:'Cormorant Garamond',serif;font-size:14px;
+  font-style:italic;color:var(--text);cursor:pointer;transition:all .2s;}
+.chip:hover{border-color:var(--weight);color:var(--weight);}
+
+/* ── TIMER ── */
+.timer-wrap{text-align:center;padding-top:20px;}
+.timer-step{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;
+  color:var(--muted);margin-bottom:6px;}
+.timer-step-main{font-family:'Cormorant Garamond',serif;font-size:clamp(20px,5vw,26px);
+  font-weight:300;color:var(--text);line-height:1.3;margin-bottom:6px;}
+.timer-step-main em{font-style:italic;color:var(--accent);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.timer-wrap-ring{position:relative;width:140px;height:140px;margin:20px auto 28px;}
+.timer-svg-ring{transform:rotate(-90deg);}
+.timer-track{fill:none;stroke:var(--border);stroke-width:2;}
+.timer-progress{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;
+  stroke-dasharray:396;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke .3s;}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;}
+.timer-skip-btn{background:none;border:none;color:var(--muted);font-family:'DM Mono',monospace;
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:10px 16px;
+  margin-top:14px;transition:all .2s;opacity:0;}
+.timer-skip-btn.visible{opacity:.7;}
+.timer-skip-btn:hover{color:var(--accent);opacity:1;}
+
+/* ── BREATHING GUIDE ── */
+.timer-breath-area{position:relative;display:flex;align-items:center;justify-content:center;margin:20px auto 12px;}
+.breath-circle{position:absolute;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,165,90,.1) 0%,rgba(200,165,90,0) 70%);
+  border:1px solid rgba(200,165,90,.08);
+  animation:breathe 8s ease-in-out infinite;}
+@keyframes breathe{
+  0%,100%{transform:scale(.82);opacity:.35;}
+  50%{transform:scale(1.18);opacity:.7;}
+}
+.breath-hint{font-family:'Cormorant Garamond',serif;font-size:12px;font-style:italic;
+  color:var(--muted);opacity:0;height:18px;transition:opacity .3s;}
+.breath-hint.active{opacity:.6;}
+
+/* ── SHAKE HINT ── */
+.shake-hint{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.12em;
+  color:var(--muted);text-transform:uppercase;opacity:0;margin-top:4px;
+  transition:opacity .5s;height:14px;}
+.shake-hint.visible{opacity:.5;}
+
+/* ── VOICE INPUT ── */
+.voice-btn{background:none;border:1px dashed var(--border);border-radius:50%;
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--muted);transition:all .25s;flex-shrink:0;opacity:.6;}
+.voice-btn:hover{border-color:var(--accent);color:var(--accent);opacity:1;border-style:solid;}
+.voice-btn.listening{border-color:var(--weight);color:var(--weight);opacity:1;border-style:solid;animation:pulse 1s ease infinite;}
+.input-row{display:flex;gap:8px;align-items:center;margin-bottom:7px;}
+
+/* ── DECISION ── */
+.decision-wrap{text-align:center;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:60vh;}
+.decision-item{font-family:'Cormorant Garamond',serif;font-size:clamp(20px,5vw,32px);font-weight:300;font-style:italic;margin-bottom:8px;}
+.decision-q{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;font-style:italic;color:var(--muted);margin-bottom:28px;line-height:1.4;}
+.decision-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.d-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.13em;
+  text-transform:uppercase;padding:20px 14px;cursor:pointer;transition:all .2s;
+  display:flex;flex-direction:column;align-items:center;gap:9px;box-shadow:var(--shadow);}
+.d-btn svg{width:24px;height:24px;}
+.d-btn-desc{font-size:9px;letter-spacing:.02em;color:var(--muted);text-transform:none;line-height:1.4;margin-top:2px;}
+.d-btn.energy:hover{border-color:var(--energy);color:var(--energy);background:rgba(58,107,80,.05);}
+.d-btn.weight:hover{border-color:var(--weight);color:var(--weight);background:rgba(136,56,39,.05);}
+
+/* ── CONFIRM ── */
+.confirm-wrap{text-align:center;}
+.confirm-q{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;margin-bottom:7px;line-height:1.4;}
+.confirm-item{font-style:italic;color:var(--weight);}
+.confirm-note{font-size:10px;color:var(--muted);letter-spacing:.07em;margin-bottom:22px;line-height:1.9;}
+.quick-session-info{text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.quick-counter{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.1em;color:var(--muted);display:block;margin-bottom:4px;}
+.donation-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:18px;text-align:left;box-shadow:var(--shadow);}
+.donation-lbl{font-size:8px;letter-spacing:.18em;color:var(--eco);text-transform:uppercase;margin-bottom:6px;}
+.donation-text{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:8px;}
+.donation-opts{display:flex;flex-wrap:wrap;gap:5px;}
+.d-opt{background:var(--bg);border:1px solid var(--border);border-radius:20px;
+  padding:4px 11px;font-size:9px;color:var(--muted);letter-spacing:.07em;cursor:pointer;transition:all .2s;}
+.d-opt:hover{border-color:var(--eco);color:var(--eco);}
+.d-opt.chosen{background:var(--eco);border-color:var(--eco);color:#fff;}
+
+/* ── REFLECTION ── */
+.refl-wrap{text-align:center;padding:12px 0;}
+.refl-icon{font-size:26px;margin-bottom:12px;display:block;}
+.refl-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;margin-bottom:5px;}
+.refl-title em{font-style:italic;color:var(--accent);}
+.refl-item{font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;color:var(--muted);margin-bottom:18px;}
+.refl-input{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text);font-family:'Cormorant Garamond',serif;font-size:16px;
+  padding:12px 16px;outline:none;width:100%;transition:border-color .2s;margin-bottom:7px;
+  font-style:italic;resize:none;height:72px;}
+.refl-input:focus{border-color:var(--accent);background:#fff;}
+.refl-skip{font-size:9px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;
+  cursor:pointer;background:none;border:none;margin:6px auto 0;padding:6px;transition:color .2s;display:block;}
+.refl-skip:hover{color:var(--text);}
+.refl-note{font-family:'Cormorant Garamond',serif;font-size:12px;font-style:italic;
+  color:var(--muted);margin-bottom:14px;}
+
+/* ── RESULT ── */
+.result-wrap{text-align:center;}
+.result-poem{font-family:'Cormorant Garamond',serif;font-size:clamp(24px,5vw,36px);
+  font-weight:300;line-height:1.25;margin-bottom:6px;}
+.result-poem em{font-style:italic;color:var(--accent);}
+.result-sub{font-size:11px;color:var(--muted);letter-spacing:.05em;margin-bottom:26px;line-height:1.9;}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);
+  border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:18px;box-shadow:var(--shadow);}
+.stat-cell{background:var(--surface);padding:14px 8px;display:flex;flex-direction:column;
+  align-items:center;gap:3px;cursor:pointer;transition:background .2s;}
+.stat-cell:hover{background:var(--surface2);}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--accent);}
+.stat-label{font-size:9px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;text-align:center;}
+.out-section{text-align:left;margin-bottom:18px;}
+.sec-label{font-size:9px;letter-spacing:.19em;color:var(--muted);text-transform:uppercase;
+  margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.out-list{list-style:none;display:flex;flex-direction:column;gap:1px;}
+.out-item{background:var(--surface);padding:9px 14px;font-family:'Cormorant Garamond',serif;
+  font-size:16px;font-style:italic;display:flex;align-items:center;gap:8px;border-radius:var(--r);}
+.out-dot{width:4px;height:4px;border-radius:50%;background:var(--weight);flex-shrink:0;}
+.empty-note{font-size:11px;color:var(--muted);font-style:italic;padding:8px 0;font-family:'Cormorant Garamond',serif;}
+.result-actions{display:flex;gap:8px;margin-top:8px;}
+.result-btn{flex:1;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;padding:14px 10px;border-radius:var(--r);cursor:pointer;transition:all .2s;}
+.result-btn.primary{background:var(--accent);color:var(--bg);border:none;}
+.result-btn.primary:hover{background:var(--text);}
+.result-btn.secondary{background:none;border:1px solid var(--border);color:var(--muted);}
+.result-btn.secondary:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── ECO / HEALTH TABS ── */
+.cat-header{margin-bottom:20px;}
+.cat-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;margin-bottom:5px;}
+.cat-title em{font-style:italic;}
+.cat-title.eco em{color:var(--eco);}
+.cat-title.health em{color:var(--health);}
+.cat-sub{font-size:11px;color:var(--muted);line-height:1.8;letter-spacing:.03em;margin-bottom:12px;}
+.impact-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow);}
+.impact-card-label{font-size:10px;letter-spacing:.04em;font-family:'Cormorant Garamond',serif;font-style:italic;margin-bottom:10px;}
+.impact-card-label.eco{color:var(--eco);}
+.impact-card-label.health{color:var(--health);}
+.impact-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.impact-item-num{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:300;}
+.impact-item-num.eco{color:var(--eco);}
+.impact-item-num.health{color:var(--health);}
+.impact-item-desc{font-size:10px;letter-spacing:.03em;color:var(--muted);margin-top:1px;}
+.score-row{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap;}
+.score-chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:5px 12px;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow);}
+.score-chip-num{font-family:'Cormorant Garamond',serif;font-size:18px;}
+.score-chip-num.eco{color:var(--eco);}
+.score-chip-num.health{color:var(--health);}
+.score-chip-text{font-size:9px;letter-spacing:.06em;color:var(--muted);}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.cat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px;cursor:pointer;transition:all .22s;text-align:left;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow);}
+.cat-card.eco:hover{border-color:var(--eco);background:rgba(54,96,84,.04);}
+.cat-card.health:hover{border-color:var(--health);background:rgba(58,95,120,.04);}
+.cat-card-icon{font-size:18px;line-height:1;}
+.cat-card-name{font-family:'Cormorant Garamond',serif;font-size:17px;font-style:normal;font-weight:300;letter-spacing:.01em;margin:2px 0;}
+.cat-card-impact{font-size:8px;letter-spacing:.14em;text-transform:uppercase;font-family:'DM Mono',monospace;}
+.cat-card-impact.eco{color:var(--eco);}
+.cat-card-impact.health{color:var(--health);}
+.cat-card-what{font-size:11px;color:var(--muted);line-height:1.65;margin-top:4px;letter-spacing:.01em;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.cat-card-count{font-size:8px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:3px;}
+.cat-empty-hint{font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;
+  color:var(--muted);text-align:center;padding:16px 0;margin-top:8px;}
+/* cat confirm */
+.cat-confirm-wrap{text-align:center;}
+.cat-confirm-icon{font-size:40px;margin-bottom:10px;display:block;}
+.cat-confirm-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;margin-bottom:3px;}
+.cat-confirm-impact{font-size:11px;letter-spacing:.1em;margin-bottom:6px;}
+.cat-confirm-impact.eco{color:var(--eco);}
+.cat-confirm-impact.health{color:var(--health);}
+.cat-confirm-what{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:22px;letter-spacing:.03em;}
+.cat-confirm-note{font-family:'Cormorant Garamond',serif;font-size:15px;font-style:italic;
+  color:var(--text);opacity:.55;line-height:1.5;margin-bottom:22px;}
+.cat-cancel-link{background:none;border:none;color:var(--muted);font-family:'DM Mono',monospace;
+  font-size:9px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:12px;
+  margin-top:4px;transition:color .2s;display:block;width:100%;text-align:center;}
+.cat-cancel-link:hover{color:var(--text);}
+.world-note{font-size:10px;letter-spacing:.07em;text-align:center;
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--border);line-height:1.8;}
+.world-note.eco{color:var(--eco);}
+.world-note.health{color:var(--health);}
+
+/* ── PROFILE ── */
+.profile-name{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;margin-bottom:3px;}
+.profile-name em{font-style:italic;color:var(--accent);}
+.profile-sub{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-bottom:20px;}
+.prof-empty-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:28px 20px;text-align:center;margin-bottom:20px;box-shadow:var(--shadow);}
+.prof-empty-icon{font-size:28px;margin-bottom:10px;}
+.prof-empty-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;margin-bottom:8px;color:var(--accent);}
+.prof-empty-text{font-size:11px;color:var(--muted);line-height:1.8;letter-spacing:.03em;}
+.streak-badge{display:inline-flex;align-items:center;gap:7px;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:5px 13px;margin-bottom:16px;box-shadow:var(--shadow);}
+.streak-num{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--accent);}
+.streak-text{font-size:9px;letter-spacing:.1em;color:var(--muted);}
+.week-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px;margin-bottom:18px;box-shadow:var(--shadow);}
+.week-card-title{font-size:9px;letter-spacing:.19em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.week-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.week-stat{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:pointer;transition:all .2s;box-shadow:var(--shadow);}
+.week-stat:hover{background:var(--surface2);border-color:var(--accent);}
+.week-num{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--accent);}
+.week-lbl{font-size:8px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase;text-align:center;}
+/* chart */
+.chart-section{margin-bottom:18px;}
+.chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);}
+.chart-total{display:flex;align-items:baseline;gap:7px;margin-bottom:12px;}
+.chart-total-num{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;color:var(--accent);}
+.chart-total-label{font-size:9px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;}
+.chart-svg{width:100%;overflow:visible;}
+/* profile list */
+.prof-section{margin-bottom:18px;}
+.prof-section-title{display:flex;align-items:center;gap:7px;margin-bottom:7px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.prof-section-icon{font-size:13px;}
+.prof-section-name{font-size:9px;letter-spacing:.19em;color:var(--muted);text-transform:uppercase;}
+.prof-list{list-style:none;display:flex;flex-direction:column;gap:1px;}
+.prof-item{background:var(--surface);padding:9px 14px;display:flex;align-items:center;
+  justify-content:space-between;border-radius:var(--r);gap:7px;box-shadow:var(--shadow);}
+.prof-item-text{font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;flex:1;}
+.item-acts{display:flex;gap:4px;align-items:center;flex-shrink:0;}
+.decide-btn{background:none;border:1px solid var(--weight);color:var(--weight);
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 8px;cursor:pointer;transition:all .2s;border-radius:2px;}
+.decide-btn:hover{background:var(--weight);color:#fff;}
+.del-btn{background:none;border:1px solid var(--border);color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:8px;padding:3px 7px;cursor:pointer;transition:all .2s;border-radius:2px;}
+.del-btn:hover{border-color:var(--weight);color:var(--weight);}
+
+/* ── BUTTONS ── */
+
+.back-nav-btn{
+  position:fixed;top:14px;left:14px;z-index:250;
+  background:var(--surface);border:1px solid var(--border);border-radius:50%;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--muted);transition:all .2s;box-shadow:var(--shadow);
+}
+.back-nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.global-scan-btn{
+  position:fixed;bottom:68px;right:16px;z-index:250;
+  background:var(--accent);border:none;border-radius:24px;
+  padding:8px 14px;display:flex;align-items:center;gap:6px;
+  cursor:pointer;color:var(--bg);box-shadow:0 2px 10px rgba(122,92,30,.25);
+  transition:all .25s;font-family:'DM Mono',monospace;
+}
+.global-scan-btn:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(122,92,30,.35);}
+.global-scan-icon{font-size:12px;}
+.global-scan-text{font-size:7px;letter-spacing:.1em;text-transform:uppercase;}
+
+.btn-p{background:var(--accent);color:var(--bg);border:none;
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  padding:14px;cursor:pointer;transition:all .2s;border-radius:var(--r);width:100%;}
+.btn-p:hover{background:var(--text);}
+.btn-p:disabled{opacity:.3;cursor:not-allowed;}
+.btn-p.eco{background:var(--eco);}
+.btn-p.health{background:var(--health);}
+.btn-o{background:none;border:1px solid var(--border);color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  padding:14px;cursor:pointer;transition:all .2s;border-radius:var(--r);width:100%;}
+.btn-o:hover{border-color:var(--muted);color:var(--text);}
+.btn-o.danger:hover{border-color:var(--weight);color:var(--weight);}
+.btn-col{display:flex;flex-direction:column;gap:7px;}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(37,32,24,.4);display:none;
+  align-items:flex-end;justify-content:center;z-index:400;}
+.modal-overlay.open{display:flex;}
+.modal-sheet{background:var(--bg);border-top:1px solid var(--border);border-radius:10px 10px 0 0;
+  padding:24px 20px 32px;width:100%;max-width:560px;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;margin-bottom:3px;}
+.modal-sub{font-size:10px;color:var(--muted);margin-bottom:12px;}
+.modal-list{list-style:none;display:flex;flex-direction:column;gap:1px;max-height:220px;overflow-y:auto;margin-bottom:12px;}
+.modal-item{background:var(--surface);padding:8px 13px;font-family:'Cormorant Garamond',serif;
+  font-size:15px;font-style:italic;border-radius:var(--r);}
+/* new collection modal */
+.coll-type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;}
+.nc-desc{font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;
+  color:var(--text);opacity:.6;line-height:1.6;margin-bottom:16px;}
+.coll-type-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:10px 6px;cursor:pointer;transition:all .2s;text-align:center;display:flex;
+  flex-direction:column;align-items:center;gap:4px;box-shadow:var(--shadow);}
+.coll-type-btn.sel{border-color:var(--accent);background:rgba(122,92,30,.05);}
+.coll-type-icon{font-size:18px;}
+.coll-type-label{font-size:8px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;}
+.coll-type-timer{font-size:7px;color:var(--muted);}
+
+/* ── SETUP ── */
+.setup-wrap{text-align:center;padding:56px 0;}
+.setup-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;margin-bottom:7px;}
+.setup-title em{font-style:italic;color:var(--accent);}
+.setup-sub{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:300;color:var(--text);margin-bottom:14px;}
+.setup-desc{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:300;
+  color:var(--text);line-height:1.7;margin-bottom:24px;max-width:340px;margin-left:auto;margin-right:auto;font-style:italic;opacity:.65;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:-56px;left:50%;transform:translateX(-50%);
+  background:var(--text);border-radius:var(--r);color:var(--bg);font-family:'DM Mono',monospace;
+  font-size:10px;letter-spacing:.1em;padding:8px 18px;transition:top .3s ease;
+  white-space:nowrap;z-index:600;margin-top:8px;}
+.toast.show{top:10px;}
+
+/* ── CELEBRATION ── */
+.celebrate-overlay{position:fixed;inset:0;pointer-events:none;z-index:500;opacity:0;transition:opacity .3s;}
+.celebrate-overlay.active{opacity:1;}
+.confetti-particle{position:absolute;width:6px;height:6px;border-radius:50%;animation:confettiFall 2.5s ease-out forwards;}
+@keyframes confettiFall{
+  0%{transform:translateY(0) rotate(0deg) scale(1);opacity:1;}
+  100%{transform:translateY(100vh) rotate(720deg) scale(0);opacity:0;}
+}
+.result-glow{animation:resultGlow 1.5s ease-out;}
+@keyframes resultGlow{
+  0%{filter:brightness(1);}
+  30%{filter:brightness(1.4) drop-shadow(0 0 20px rgba(200,165,90,.5));}
+  100%{filter:brightness(1);}
+}
+
+/* ── WEEKLY LETTER ── */
+.letter-overlay{position:fixed;inset:0;background:rgba(37,32,24,.5);display:none;
+  align-items:center;justify-content:center;z-index:450;padding:20px;}
+.letter-overlay.open{display:flex;}
+.letter-card{background:var(--bg);border-radius:8px;padding:32px 24px;
+  max-width:400px;width:100%;text-align:center;animation:fadeUp .5s ease;
+  box-shadow:0 8px 40px rgba(37,32,24,.15);position:relative;}
+.letter-date{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.16em;
+  color:var(--muted);text-transform:uppercase;margin-bottom:16px;}
+.letter-greeting{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;
+  margin-bottom:8px;}
+.letter-greeting em{font-style:italic;color:var(--accent);}
+.letter-body{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:300;
+  color:var(--text);line-height:1.7;margin-bottom:20px;text-align:left;}
+.letter-stat{display:inline-flex;align-items:center;gap:6px;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:5px 13px;margin:3px;
+  font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);}
+.letter-stat-num{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--accent);}
+.letter-stats{margin-bottom:18px;}
+.letter-sign{font-family:'Cormorant Garamond',serif;font-size:14px;font-style:italic;
+  color:var(--muted);margin-bottom:20px;}
+.letter-close{background:var(--accent);color:var(--bg);border:none;
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+  padding:12px 28px;border-radius:var(--r);cursor:pointer;transition:all .2s;}
+.letter-close:hover{background:var(--text);}
+
+@media(max-width:480px){
+  .decision-btns,.cat-grid,.coll-type-grid{grid-template-columns:1fr;}
+  .week-stats{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+<button class="back-nav-btn" id="backNavBtn" onclick="goBack()" style="display:none">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+<button class="global-scan-btn" id="globalScanBtn" onclick="goToScan()" style="display:none">
+  <span class="global-scan-icon">✦</span>
+  <span class="global-scan-text" id="globalScanText">Let go of something else</span>
+</button>
+<div class="toast" id="toast"></div>
+<div class="celebrate-overlay" id="celebrateOverlay"></div>
+
+<!-- Weekly Letter -->
+<div class="letter-overlay" id="letterOverlay" onclick="if(event.target===this)closeLetter()">
+  <div class="letter-card">
+    <div class="letter-date" id="letterDate"></div>
+    <div class="letter-greeting" id="letterGreeting">Your weekly <em>letter</em></div>
+    <div class="letter-body" id="letterBody"></div>
+    <div class="letter-stats" id="letterStats"></div>
+    <div class="letter-sign" id="letterSign">— One Out</div>
+    <button class="letter-close" id="letterCloseBtn" onclick="closeLetter()">Continue</button>
+  </div>
+</div>
+
+
+<!-- Generic modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-sub" id="modalSub"></div>
+    <ul class="modal-list" id="modalList"></ul>
+    <button class="btn-o" id="modalCloseBtn" onclick="closeModal()">—</button>
+  </div>
+</div>
+
+<!-- New collection modal -->
+<div class="modal-overlay" id="newCollOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title" id="ncTitle">New collection</div>
+    <div class="modal-sub" id="ncSub">What are you sorting through?</div>
+    <div class="nc-desc" id="ncDesc">Letting go doesn't have to be big. Pick an area of your life — your wardrobe, your phone, your kitchen — and start clearing it out, one quick decision at a time.</div>
+    <div class="coll-type-grid" id="collTypeGrid"></div>
+    <input class="field-input" id="ncInput" style="font-size:17px;text-align:left" autocomplete="off" placeholder="Collection name..."/>
+    <div class="btn-col" style="margin-top:6px">
+      <button class="btn-p" id="ncSaveBtn" onclick="saveNewColl()" disabled></button>
+      <button class="btn-o" onclick="closeNewColl()" id="ncCancelBtn">—</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="logo">One <em>Out</em></div>
+    <div class="header-right">
+      <button class="profile-btn" id="profileBtn" onclick="switchTab('profile')">—</button>
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('tr')">TR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: OUT ══ -->
+  <div class="tab-panel active" id="tab-out">
+
+    <!-- SETUP -->
+    <div class="screen" id="screen-setup">
+      <div class="setup-wrap">
+        <div class="setup-title" id="setupTitle">Welcome to<br><em>One Out</em></div>
+        <div class="setup-desc" id="setupDesc">Name what weighs you down, sit with it for a few seconds, and decide: let go or hold on. A grudge, a habit, an addiction. Even a shirt you never wear. If it feels heavy, it counts.</div>
+        <div class="setup-sub" id="setupSub">Before we begin — what should we call you?</div>
+        <input class="field-input" id="setupInput" style="text-align:center;margin-bottom:8px" autocomplete="off" placeholder="Your name..."/>
+        <button class="btn-p" id="setupBtn" onclick="doSetup()" disabled></button>
+      </div>
+    </div>
+
+    <!-- INTRO -->
+    <div class="screen" id="screen-intro">
+      <!-- CLOUD FIGURE -->
+      <div class="figure-wrap">
+        <svg id="cloudSvg" width="160" height="130" viewBox="-80 -65 160 130" overflow="visible" class="cloud-floating">
+          <!-- Shadow below cloud -->
+          <ellipse id="cShadow" cx="2" cy="56" rx="44" ry="6" fill="var(--border)" opacity="0.45" style="transition:all .9s ease"/>
+          <!-- Rain drops -->
+          <g id="cRain" style="transition:opacity .7s ease">
+            <line id="cR1" x1="-22" y1="25" x2="-24" y2="40" stroke="#8aaac0" stroke-width="1.8" stroke-linecap="round"/>
+            <line id="cR2" x1="0" y1="27" x2="-2" y2="42" stroke="#8aaac0" stroke-width="1.8" stroke-linecap="round"/>
+            <line id="cR3" x1="22" y1="25" x2="20" y2="40" stroke="#8aaac0" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+          <!-- Cloud group (rises as items released) -->
+          <g id="cBody" style="transition:transform .9s ease">
+            <!-- Main cloud bumps -->
+            <g id="cFill" fill="hsl(215,14%,64%)">
+              <ellipse cx="0" cy="16" rx="44" ry="18"/>
+              <circle cx="-22" cy="5" r="17"/>
+              <circle cx="-2" cy="-6" r="21"/>
+              <circle cx="20" cy="2" r="17"/>
+            </g>
+            <!-- Subtle top highlight -->
+            <ellipse cx="-2" cy="-18" rx="14" ry="5" fill="white" opacity="0.12"/>
+          </g>
+          <!-- Sparkles (appear when light) -->
+          <g id="cSparkles" opacity="0" style="transition:opacity .9s ease">
+            <path d="M-56,-22 l3,6 l3,-6 l-3,-6 Z" fill="var(--accentL)" opacity=".5"/>
+            <path d="M 52,-20 l3,5 l3,-5 l-3,-5 Z" fill="var(--accentL)" opacity=".5"/>
+            <circle cx="-4" cy="-52" r="2" fill="var(--accentL)" opacity=".4"/>
+            <circle cx="14" cy="-50" r="1.5" fill="var(--accentL)" opacity=".35"/>
+            <circle cx="-20" cy="-46" r="1.5" fill="var(--accentL)" opacity=".35"/>
+          </g>
+        </svg>
+      </div>
+      <div class="cloud-hint" id="cloudHint">This is your cloud. Let things go and watch it lighten.</div>
+
+      <h1 class="intro-title" id="introTitle">What are you<br><em>ready to let go?</em></h1>
+      <p class="intro-sub" id="introSub">Name anything that weighs you down. A grudge, a habit, even an old shirt. If it feels heavy, it belongs here.</p>
+
+      <div class="meta-row">
+        <div class="meta-chip"><span class="meta-label" id="mLabelLight">Lightness</span><span class="meta-val" id="mValLight">0</span></div>
+        <div class="meta-chip"><span class="meta-label" id="mLabelStreak">Streak</span><span class="meta-val" id="mValStreak">0</span><span class="meta-label" id="mLabelDays">days</span></div>
+      </div>
+
+      <div class="active-coll-indicator" id="activeCollIndicator" style="display:none" onclick="resetToGeneral()" title="Click to switch back to General"></div>
+      <div class="field-label" id="fieldLabel">Name the thing</div>
+      <div class="input-row">
+        <input class="field-input" id="itemInput" style="margin-bottom:0;flex:1" autocomplete="off" maxlength="80" placeholder="e.g. blue jacket, Instagram..."/>
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Speak">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="6" height="9" rx="3"/><path d="M3 9a6 6 0 0012 0"/><line x1="9" y1="15" x2="9" y2="17"/>
+          </svg>
+        </button>
+      </div>
+      <button class="btn-p" id="startBtn" onclick="startTimer()" disabled><span id="startBtnTxt">Begin the 10 seconds</span></button>
+
+      <div class="pending-hint" id="pendingHint" style="display:none">
+        <div class="ph-label" id="phLabel">Waiting for your decision</div>
+        <div class="chip-list" id="pendingChips"></div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="screen" id="screen-timer">
+      <div class="timer-wrap">
+        <div class="timer-step" id="timerStep1">Close your eyes.</div>
+        <div class="timer-step-main" id="timerStep2">Think about <em id="timerItemInline"></em> for 10 seconds.</div>
+        <div class="timer-step" id="timerStep3">Does it give you energy — or weigh you down?</div>
+        <div class="timer-breath-area">
+          <div class="breath-circle" id="breathCircle"></div>
+          <div class="timer-wrap-ring">
+            <svg class="timer-svg-ring" width="140" height="140" viewBox="0 0 140 140">
+              <circle class="timer-track" cx="70" cy="70" r="63"/>
+              <circle class="timer-progress" id="timerProgress" cx="70" cy="70" r="63"/>
+            </svg>
+            <div class="timer-num" id="timerNum">10</div>
+          </div>
+        </div>
+        <div class="breath-hint" id="breathHint"></div>
+        <div class="shake-hint" id="shakeHint"></div>
+        <button class="timer-skip-btn" id="timerSkipBtn" onclick="skipTimer()"><span id="timerSkipTxt">I'm ready</span></button>
+      </div>
+    </div>
+
+    <!-- DECISION -->
+    <div class="screen" id="screen-decision">
+      <div class="decision-wrap">
+        <div class="decision-item" id="decItem"></div>
+        <div class="decision-q" id="decQ">Does it give you energy — or weigh you down?</div>
+        <div class="decision-btns">
+          <button class="d-btn energy" onclick="chooseEnergy()">
+            <svg viewBox="0 0 26 26" fill="none"><path d="M15 2L5 15h8l-2 9 13-14h-8l2-8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span id="btnEnergy">Energy</span>
+            <span class="d-btn-desc" id="btnEnergyDesc">I want to keep this — it gives me life.</span>
+          </button>
+          <button class="d-btn weight" onclick="chooseWeight()">
+            <svg viewBox="0 0 26 26" fill="none">
+              <circle cx="13" cy="17" r="8" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="13" y1="3" x2="13" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="9" y1="3" x2="17" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span id="btnWeight">Weight</span>
+            <span class="d-btn-desc" id="btnWeightDesc">This is heavy — I want to let it go.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK DECISION (5s collections) -->
+    <div class="screen" id="screen-quick">
+      <div class="decision-wrap">
+        <div class="decision-item" id="quickItem"></div>
+        <div class="decision-q" id="quickQ">Still need it?</div>
+        <div class="decision-btns">
+          <button class="d-btn energy" onclick="quickKeep()">
+            <svg viewBox="0 0 26 26" fill="none"><path d="M13 4l2.5 5.5H21l-4.5 3.5 1.7 5.5L13 15l-5.2 3.5 1.7-5.5L5 9.5h5.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/></svg>
+            <span id="quickKeepTxt">Keep</span>
+            <span class="d-btn-desc" id="quickKeepDesc">I still use this.</span>
+          </button>
+          <button class="d-btn weight" onclick="quickLetGo()">
+            <svg viewBox="0 0 26 26" fill="none"><path d="M6 8h14M10 8V6a2 2 0 012-2h2a2 2 0 012 2v2M8 8v12a2 2 0 002 2h6a2 2 0 002-2V8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="quickLetGoTxt">Let go</span>
+            <span class="d-btn-desc" id="quickLetGoDesc">Time to move on.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRM -->
+    <div class="screen" id="screen-confirm">
+      <div class="confirm-wrap">
+        <div class="figure-wrap" style="margin-bottom:18px">
+          <!-- Small cloud in transition -->
+          <svg width="100" height="80" viewBox="-50 -40 100 80" overflow="visible" class="cloud-floating" style="animation-duration:3s">
+            <g fill="hsl(35,18%,80%)" opacity="0.85">
+              <ellipse cx="0" cy="12" rx="36" ry="14"/>
+              <circle cx="-16" cy="4" r="13"/>
+              <circle cx="-1" cy="-3" r="16"/>
+              <circle cx="15" cy="2" r="13"/>
+            </g>
+            <line x1="-12" y1="27" x2="-13" y2="37" stroke="#8aaac0" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+            <line x1="8" y1="28" x2="7" y2="38" stroke="#8aaac0" stroke-width="1.5" stroke-linecap="round" opacity="0.3"/>
+          </svg>
+        </div>
+        <div class="confirm-q">
+          <span id="confQTxt">Let go of</span>&nbsp;<span class="confirm-item" id="confItem"></span>?
+        </div>
+        <div class="confirm-note" id="confNote">You don't have to discard it right now.<br>This is just a decision.</div>
+        <div id="donWrap" style="display:none">
+          <div class="donation-card">
+            <div class="donation-lbl" id="donLabel">Before it leaves your hands</div>
+            <div class="donation-text" id="donText"></div>
+            <div class="donation-opts" id="donOpts"></div>
+        <div style="font-size:9px;letter-spacing:.1em;color:var(--muted);margin-top:8px" id="donSelectedNote"></div>
+          </div>
+        </div>
+        <div class="btn-col">
+          <button class="btn-p" id="confYes" onclick="confirmOut()">Yes, it's out</button>
+          <button class="btn-o" id="confNo" onclick="confirmNotYet()">Not yet — save for later</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFLECTION -->
+    <div class="screen" id="screen-reflection">
+      <div class="refl-wrap">
+        <span class="refl-icon">◌</span>
+        <div class="refl-title" id="reflTitle">Why were you<br><em>holding on?</em></div>
+        <div class="refl-item" id="reflItem"></div>
+        <textarea class="refl-input" id="reflInput" rows="3"></textarea>
+        <div class="refl-note" id="reflNote">Only for you. No one else will see this.</div>
+        <button class="btn-p" id="reflSave" onclick="saveRefl()"></button>
+        <button class="refl-skip" id="reflSkip" onclick="skipRefl()"></button>
+      </div>
+    </div>
+
+    <!-- DIFFICULTY RATING -->
+    
+    <!-- RESULT -->
+    <div class="screen" id="screen-result">
+      <div class="result-wrap">
+        <div class="figure-wrap" style="margin-bottom:18px">
+          <svg id="resultCloudSvg" width="160" height="130" viewBox="-80 -65 160 130" overflow="visible" class="cloud-floating" style="animation-duration:2.5s">
+            <g id="rcFill" fill="hsl(35,22%,88%)">
+              <ellipse cx="0" cy="16" rx="44" ry="18"/>
+              <circle cx="-22" cy="5" r="17"/>
+              <circle cx="-2" cy="-6" r="21"/>
+              <circle cx="20" cy="2" r="17"/>
+            </g>
+            <ellipse cx="-2" cy="-18" rx="14" ry="5" fill="white" opacity="0.18"/>
+            <!-- Floating particles -->
+            <circle r="2.5" fill="var(--accentL)" opacity="0"><animateMotion path="M -30,40 C -32,10 -26,-40 -20,-80" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.65;0" dur="4s" repeatCount="indefinite"/></circle>
+            <circle r="2" fill="var(--accentL)" opacity="0"><animateMotion path="M 22,50 C 24,20 18,-30 14,-70" dur="3.5s" begin=".8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.45;0" dur="3.5s" begin=".8s" repeatCount="indefinite"/></circle>
+            <circle r="1.5" fill="var(--accentL)" opacity="0"><animateMotion path="M -4,55 C -2,25 4,-25 8,-65" dur="4.5s" begin="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.55;0" dur="4.5s" begin="1.5s" repeatCount="indefinite"/></circle>
+          </svg>
+        </div>
+        <div class="result-poem" id="resultPoem"></div>
+        <div class="result-sub" id="resultSub"></div>
+        <div class="stats-row">
+          <div class="stat-cell" onclick="showSessionModal('scanned')"><div class="stat-num" id="statScan">0</div><div class="stat-label" id="statScanLbl">Scanned</div></div>
+          <div class="stat-cell" onclick="showSessionModal('weight')"><div class="stat-num" id="statWt">0</div><div class="stat-label" id="statWtLbl">Felt heavy</div></div>
+          <div class="stat-cell" onclick="showSessionModal('out')"><div class="stat-num" id="statOut">0</div><div class="stat-label" id="statOutLbl">Released</div></div>
+        </div>
+        <div class="out-section">
+          <div class="sec-label" id="outSecLbl">Released today</div>
+          <ul class="out-list" id="outList"></ul>
+        </div>
+        <div class="result-actions">
+          <button class="result-btn primary" id="btnAgain" onclick="goAgain()">Scan another</button>
+          <button class="result-btn secondary" id="btnGoProfile" onclick="switchTab('profile')">Profile</button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /tab-out -->
+
+  <!-- ══ TAB: ECO ══ -->
+  <div class="tab-panel" id="tab-eco">
+    <div class="screen active" id="eco-main">
+      <div class="figure-wrap" style="margin-bottom:16px">
+        <!-- Soft Earth -->
+        <svg id="earthSvg" width="120" height="120" viewBox="-60 -60 120 120" class="cloud-floating" style="animation-duration:4s">
+          <defs>
+            <clipPath id="earthClip"><circle cx="0" cy="0" r="46"/></clipPath>
+            <radialGradient id="oceanGrad" cx="30%" cy="28%" r="70%">
+              <stop offset="0%" stop-color="hsl(202,52%,78%)"/>
+              <stop offset="60%" stop-color="hsl(206,44%,62%)"/>
+              <stop offset="100%" stop-color="hsl(210,38%,52%)"/>
+            </radialGradient>
+            <radialGradient id="landGrad" cx="35%" cy="25%" r="70%">
+              <stop offset="0%" stop-color="hsl(135,30%,72%)"/>
+              <stop offset="100%" stop-color="hsl(140,24%,54%)"/>
+            </radialGradient>
+          </defs>
+          <circle cx="0" cy="0" r="46" fill="url(#oceanGrad)"/>
+          <g clip-path="url(#earthClip)">
+            <path d="M -42,-30 C -36,-44 -18,-44 -10,-34 C -4,-26 -8,-14 -12,-4 C -16,6 -22,14 -28,20 C -34,26 -42,22 -44,12 C -46,2 -48,-16 -42,-30 Z" fill="url(#landGrad)" opacity="0.88"/>
+            <path d="M -26,16 C -20,10 -14,14 -12,22 C -10,30 -14,40 -18,48 C -22,56 -30,54 -32,44 C -34,34 -32,22 -26,16 Z" fill="url(#landGrad)" opacity="0.85"/>
+            <path d="M 4,-42 C 14,-46 24,-36 22,-22 C 20,-10 10,-4 12,8 C 14,20 22,30 18,42 C 14,52 2,50 -4,40 C -10,30 -6,16 -8,4 C -10,-8 -4,-16 -2,-28 C 0,-40 -6,-38 4,-42 Z" fill="url(#landGrad)" opacity="0.88"/>
+            <path d="M 20,-44 C 32,-50 50,-38 50,-20 C 50,-4 38,4 28,2 C 18,0 12,-10 16,-24 C 20,-36 12,-38 20,-44 Z" fill="url(#landGrad)" opacity="0.88"/>
+            <path d="M 28,2 C 38,0 50,8 48,22 C 46,34 36,38 28,32 C 20,26 20,14 28,2 Z" fill="url(#landGrad)" opacity="0.78"/>
+            <ellipse cx="36" cy="30" rx="13" ry="9" fill="url(#landGrad)" opacity="0.82" transform="rotate(-15,36,30)"/>
+          </g>
+          <ellipse cx="-16" cy="-22" rx="13" ry="9" fill="white" opacity="0.22" transform="rotate(-28,-16,-22)"/>
+          <circle cx="0" cy="0" r="46" fill="none" stroke="hsl(200,55%,82%)" stroke-width="6" opacity="0.18"/>
+          <circle cx="0" cy="0" r="46" fill="none" stroke="hsl(200,55%,90%)" stroke-width="2" opacity="0.14"/>
+        </svg>
+      </div>
+      <div class="cat-header">
+        <div class="cat-title eco" id="ecoTitle">Lighten the <em>world</em></div>
+        <div class="cat-sub" id="ecoSub">Log a habit you skipped today. Every choice leaves a measurable mark on the planet.</div>
+      </div>
+      <div class="impact-card"><div class="impact-card-label eco" id="ecoImpactLbl">Your total impact so far</div><div class="impact-grid" id="ecoImpactGrid"></div></div>
+      <div class="score-row" id="ecoScoreRow">
+        <div class="score-chip"><span class="score-chip-num eco" id="ecoTotal">0</span><span class="score-chip-text" id="ecoTotalLbl">Actions total</span></div>
+        <div class="score-chip"><span class="score-chip-num eco" id="ecoWeek">0</span><span class="score-chip-text" id="ecoWeekLbl">This week</span></div>
+      </div>
+      <div class="cat-grid" id="ecoGrid"></div>
+      <div class="cat-empty-hint" id="ecoEmptyHint">Pick any card above to log your first choice for the planet.</div>
+    </div>
+    <div class="screen" id="eco-confirm">
+      <div class="cat-confirm-wrap">
+        <span class="cat-confirm-icon" id="ecoCfIcon"></span>
+        <div class="cat-confirm-title" id="ecoCfTitle"></div>
+        <div class="cat-confirm-impact eco" id="ecoCfImpact"></div>
+        <div class="cat-confirm-what" id="ecoCfWhat"></div>
+        <div class="cat-confirm-note" id="ecoCfNote">Just for today is enough. That's how change starts.</div>
+        <button class="btn-p eco" id="ecoCfYes" onclick="confirmCat('eco')">I chose not to today</button>
+        <button class="cat-cancel-link" onclick="cancelCat('eco')" id="ecoCancelBtn">Not today</button>
+        <div class="world-note eco" id="ecoWorldNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: HEALTH ══ -->
+  <div class="tab-panel" id="tab-health">
+    <div class="screen active" id="health-main">
+      <div class="figure-wrap" style="margin-bottom:16px">
+        <!-- Wings only — no body -->
+        <svg width="190" height="120" viewBox="-95 -52 190 120" class="cloud-floating" style="animation-duration:3.2s">
+          <defs>
+            <radialGradient id="wingGrad" cx="40%" cy="35%">
+              <stop offset="0%" stop-color="hsl(188,32%,86%)"/>
+              <stop offset="100%" stop-color="hsl(188,26%,72%)"/>
+            </radialGradient>
+          </defs>
+          <path d="M -3,-5 C -24,-38 -84,-44 -80,-14 C -76,8 -36,18 -3,5" fill="url(#wingGrad)" stroke="hsl(188,28%,60%)" stroke-width="1.4" opacity="0.84"/>
+          <path d="M 3,-5 C 24,-38 84,-44 80,-14 C 76,8 36,18 3,5" fill="url(#wingGrad)" stroke="hsl(188,28%,60%)" stroke-width="1.4" opacity="0.84"/>
+          <path d="M -3,5 C -12,18 -48,28 -42,56 C -36,70 -8,62 -3,40" fill="hsl(188,26%,84%)" stroke="hsl(188,26%,62%)" stroke-width="1.2" opacity="0.74"/>
+          <path d="M 3,5 C 12,18 48,28 42,56 C 36,70 8,62 3,40" fill="hsl(188,26%,84%)" stroke="hsl(188,26%,62%)" stroke-width="1.2" opacity="0.74"/>
+          <path d="M -3,-3 C -22,-22 -52,-26 -46,-12" fill="none" stroke="hsl(188,28%,54%)" stroke-width="0.9" opacity="0.3"/>
+          <path d="M 3,-3 C 22,-22 52,-26 46,-12" fill="none" stroke="hsl(188,28%,54%)" stroke-width="0.9" opacity="0.3"/>
+          <path d="M -5,6 C -18,12 -36,18 -32,34" fill="none" stroke="hsl(188,26%,54%)" stroke-width="0.8" opacity="0.25"/>
+          <path d="M 5,6 C 18,12 36,18 32,34" fill="none" stroke="hsl(188,26%,54%)" stroke-width="0.8" opacity="0.25"/>
+          <circle cx="-48" cy="-10" r="5" fill="hsl(188,28%,58%)" opacity="0.22"/>
+          <circle cx="48" cy="-10" r="5" fill="hsl(188,28%,58%)" opacity="0.22"/>
+          <circle cx="-26" cy="44" r="3.5" fill="hsl(188,26%,60%)" opacity="0.18"/>
+          <circle cx="26" cy="44" r="3.5" fill="hsl(188,26%,60%)" opacity="0.18"/>
+        </svg>
+      </div>
+      <div class="cat-header">
+        <div class="cat-title health" id="healthTitle">Lighten your <em>body</em></div>
+        <div class="cat-sub" id="healthSub">Log an unhealthy habit you skipped today. Small choices compound into lasting change.</div>
+      </div>
+      <div class="impact-card"><div class="impact-card-label health" id="healthImpactLbl">Your choices this month</div><div class="impact-grid" id="healthImpactGrid"></div></div>
+      <div class="score-row" id="healthScoreRow">
+        <div class="score-chip"><span class="score-chip-num health" id="healthTotal">0</span><span class="score-chip-text" id="healthTotalLbl">Actions total</span></div>
+        <div class="score-chip"><span class="score-chip-num health" id="healthWeek">0</span><span class="score-chip-text" id="healthWeekLbl">This week</span></div>
+      </div>
+      <div class="cat-grid" id="healthGrid"></div>
+      <div class="cat-empty-hint" id="healthEmptyHint">Pick any card above to log your first healthy choice.</div>
+    </div>
+    <div class="screen" id="health-confirm">
+      <div class="cat-confirm-wrap">
+        <span class="cat-confirm-icon" id="healthCfIcon"></span>
+        <div class="cat-confirm-title" id="healthCfTitle"></div>
+        <div class="cat-confirm-impact health" id="healthCfImpact"></div>
+        <div class="cat-confirm-what" id="healthCfWhat"></div>
+        <div class="cat-confirm-note" id="healthCfNote">Just for today is enough. Your body will thank you.</div>
+        <button class="btn-p health" id="healthCfYes" onclick="confirmCat('health')">I took care of myself today</button>
+        <button class="cat-cancel-link" onclick="cancelCat('health')" id="healthCancelBtn">Not today</button>
+        <div class="world-note health" id="healthWorldNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: PROFILE ══ -->
+  <div class="tab-panel" id="tab-profile">
+    <div class="profile-name" id="profName">—</div>
+    <div class="profile-sub" id="profSub">Your journey so far</div>
+    <div class="prof-empty-card" id="profEmptyCard" style="display:none">
+      <div class="prof-empty-icon">✦</div>
+      <div class="prof-empty-title" id="profEmptyTitle">Your story starts here</div>
+      <div class="prof-empty-text" id="profEmptyText">Go to the Out tab and name something you want to release. That first step is the hardest — and it counts.</div>
+    </div>
+    <div class="streak-badge"><span style="font-size:16px">🔥</span><span class="streak-num" id="profStreak">0</span><span class="streak-text" id="profStreakTxt">day streak</span></div>
+    <div class="prof-section">
+      <div class="prof-section-title"><span class="prof-section-icon">📂</span><span class="prof-section-name" id="profCollLbl">Collections</span></div>
+      <div class="coll-bar">
+        <div class="coll-row" id="collRow"></div>
+        <div class="coll-note" id="collNote"></div>
+      </div>
+    </div>
+    <div class="week-card">
+      <div class="week-card-title" id="weekTitle">This week</div>
+      <div class="week-stats">
+        <div class="week-stat" onclick="showWeekModal('out')"><div class="week-num" id="wOut">0</div><div class="week-lbl" id="wOutLbl">Released</div></div>
+        <div class="week-stat" onclick="showWeekModal('eco')"><div class="week-num" id="wEco">0</div><div class="week-lbl" id="wEcoLbl">Eco</div></div>
+        <div class="week-stat" onclick="showWeekModal('health')"><div class="week-num" id="wHealth">0</div><div class="week-lbl" id="wHealthLbl">Health</div></div>
+        <div class="week-stat" onclick="showWeekModal('score')"><div class="week-num" id="wScore">0</div><div class="week-lbl" id="wScoreLbl">Score</div></div>
+      </div>
+    </div>
+    <div class="chart-section">
+      <div class="sec-label" id="chartLbl">Lightness score</div>
+      <div class="chart-wrap">
+        <div class="chart-total"><span class="chart-total-num" id="chartTotalNum">0</span><span class="chart-total-label" id="chartTotalLbl">Total</span></div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px" id="chartDayGrid"></div>
+        <svg class="chart-svg" id="chartSvg" height="60" viewBox="0 0 100 60" preserveAspectRatio="none"></svg>
+        <div style="font-size:8px;color:var(--muted);letter-spacing:.1em;margin-top:7px" id="chartLegend"></div>
+      </div>
+    </div>
+    <div id="profCollSecs"></div>
+    <div class="prof-section" id="profDonSection" style="display:none">
+      <div class="prof-section-title"><span class="prof-section-icon">🎁</span><span class="prof-section-name" id="profDonLbl">What to do with them</span></div>
+      <div id="profDonGroups"></div>
+    </div>
+    <div class="prof-section"><div class="prof-section-title"><span class="prof-section-icon">◌</span><span class="prof-section-name" id="profPendLbl">Still deciding</span></div><ul class="prof-list" id="profPendList"></ul></div>
+    <div class="prof-section"><div class="prof-section-title"><span class="prof-section-icon">⚡</span><span class="prof-section-name" id="profEnergyLbl">Giving energy</span></div><ul class="prof-list" id="profEnergyList"></ul></div>
+    <div class="prof-section" id="profReflSec" style="display:none"><div class="prof-section-title"><span class="prof-section-icon">◌</span><span class="prof-section-name" id="profReflLbl">Reflections</span></div><ul class="prof-list" id="profReflList"></ul></div>
+    <button class="btn-o danger" id="clearBtn" onclick="clearAll()" style="margin-top:10px">—</button>
+  </div>
+
+</div><!-- /app -->
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" id="nav-out" onclick="switchTab('out')"><span class="nav-icon">✦</span><span id="navOut">Out</span></button>
+  <button class="nav-btn nav-secondary" id="nav-eco" onclick="switchTab('eco')"><span class="nav-icon" id="navEcoIcon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="14" x2="8" y2="8"/><path d="M4 8c0-4 4-6 4-6s4 2 4 6"/><path d="M5.5 10c0-3 2.5-5 2.5-5s2.5 2 2.5 5"/></svg></span><span id="navEco">World</span></button>
+  <button class="nav-btn nav-secondary" id="nav-health" onclick="switchTab('health')"><span class="nav-icon" id="navHealthIcon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5C8 13.5 2 9.5 2 6a3.5 3.5 0 0 1 6-2.5A3.5 3.5 0 0 1 14 6c0 3.5-6 7.5-6 7.5z"/></svg></span><span id="navHealth">Body</span></button>
+  <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')"><span class="nav-icon">◯</span><span id="navProfile">Profile</span></button>
+</nav>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────
+const COLL_TYPES=[
+  {id:'general',icon:'✦',en:'General',tr:'Genel',s:10,physical:false},
+  {id:'wardrobe',icon:'👗',en:'Wardrobe',tr:'Dolap',s:5,physical:true},
+  {id:'digital',icon:'📱',en:'Digital',tr:'Dijital',s:5,physical:false},
+  {id:'kitchen',icon:'🍳',en:'Kitchen',tr:'Mutfak',s:5,physical:true},
+  {id:'photos',icon:'📷',en:'Photos',tr:'Fotoğraflar',s:5,physical:false},
+  {id:'emotional',icon:'💭',en:'Emotional',tr:'Duygusal',s:10,physical:false},
+];
+const ECO=[
+  {id:'plastic',icon:'🍶',en:'Plastic bottle',tr:'Plastik şişe',impEn:'90g plastic saved',impTr:'90g plastik azaldı',wEn:'Chose tap water or a reusable bottle',wTr:'Musluk suyu veya yeniden kullanılabilir şişe seçti',score:5,unit:'plastic_g',amt:90},
+  {id:'cup',icon:'☕',en:'Single-use cup',tr:'Tek kullanımlık bardak',impEn:'11g plastic saved',impTr:'11g plastik azaldı',wEn:'Brought own cup or skipped the takeaway coffee',wTr:'Kendi bardağını getirdi veya dışarıdan kahve almadı',score:5,unit:'plastic_g',amt:11},
+  {id:'meat',icon:'🥩',en:'Meat meal',tr:'Et yemeği',impEn:'2.5kg CO₂ less',impTr:'2.5kg CO₂ azaldı',wEn:'Chose a plant-based meal instead',wTr:'Bunun yerine bitkisel bir öğün tercih etti',score:8,unit:'co2_g',amt:2500},
+  {id:'car',icon:'🚗',en:'Short car trip',tr:'Kısa araç yolculuğu',impEn:'0.9kg CO₂ less',impTr:'0.9kg CO₂ azaldı',wEn:'Walked, cycled or used public transport',wTr:'Yürüdü, bisiklete bindi veya toplu taşıma kullandı',score:6,unit:'co2_g',amt:900},
+  {id:'fashion',icon:'👗',en:'Fast fashion buy',tr:'Fast fashion alışverişi',impEn:'2700L water saved',impTr:'2700L su tasarrufu',wEn:'Chose not to buy a new item of clothing today',wTr:'Bugün yeni kıyafet satın almamayı seçti',score:10,unit:'water_l',amt:2700},
+  {id:'impulse',icon:'📦',en:'Impulse purchase',tr:'Dürtüsel satın alma',impEn:'0.5kg packaging saved',impTr:'0.5kg ambalaj azaldı',wEn:'Paused before buying something unplanned',wTr:'Planlamadığı bir şeyi almadan önce durdu',score:5,unit:'pkg_g',amt:500},
+];
+const HEALTH=[
+  {id:'nightsnack',icon:'🌙',en:'Late-night snack',tr:'Gece geç yeme',impEn:'Better sleep quality',impTr:'Daha kaliteli uyku',wEn:'Chose not to eat after 9pm',wTr:'Saat 21:00 sonrası yememayı seçti',benefit:'sleep',score:6},
+  {id:'sugary',icon:'🥤',en:'Sugary drink',tr:'Şekerli içecek',impEn:'~30g sugar avoided',impTr:'~30g şekerden kaçınıldı',wEn:'Chose water, herbal tea or an unsweetened drink',wTr:'Su, bitki çayı veya şekersiz içecek tercih etti',benefit:'nutrition',score:5},
+  {id:'fastfood',icon:'🍟',en:'Fast food meal',tr:'Fast food öğünü',impEn:'~900 kcal processed less',impTr:'~900 kcal işlenmiş gıda azaldı',wEn:'Cooked at home or chose a whole food option',wTr:'Evde pişirdi veya gerçek gıda tercih etti',benefit:'nutrition',score:8},
+  {id:'caffeine',icon:'☕',en:'Extra coffee',tr:'Fazla kahve',impEn:'Better sleep, less anxiety',impTr:'Daha iyi uyku, daha az kaygı',wEn:'Stopped at two cups and chose water or herbal tea',wTr:'İki fincanda bıraktı, su veya bitki çayı içti',benefit:'sleep',score:5},
+  {id:'scrolleat',icon:'📱',en:'Eating while scrolling',tr:'Ekran karşısında yemek',impEn:'More mindful eating',impTr:'Daha bilinçli beslenme',wEn:'Ate without screens — was present with each bite',wTr:'Ekransız yedi — her lokmayla tam oradaydı',benefit:'mindful',score:6},
+  {id:'processed',icon:'🧂',en:'Ultra-processed snack',tr:'Aşırı işlenmiş atıştırmalık',impEn:'Real nutrients instead',impTr:'Gerçek besin kaynağı seçildi',wEn:'Chose fruit, nuts or a whole food instead',wTr:'Meyve, kuruyemiş veya gerçek gıda seçti',benefit:'nutrition',score:5},
+];
+
+// ─── STATE ───────────────────────────────────────────────────
+let lang='en',cur='',timerInt=null,timerSec=10;
+let sess={scan:[],wt:[],out:[],energy:[]};
+let curEcoCat=null,curHealthCat=null,reflInt=null,selCollType=null;
+let activeColl='default';
+
+function loadD(){
+  const def={name:'',colls:[{id:'default',name:'General',typeId:'general',icon:'✦'}],
+    allOut:[],allPend:[],allEnergy:[],ecoLog:[],healthLog:[],lightScore:0,
+    history:[],reflections:[],lastActive:'',streak:0};
+  try{return Object.assign({},def,JSON.parse(localStorage.getItem('oneout')||'{}'));}
+  catch(e){return def;}
+}
+function saveD(d){localStorage.setItem('oneout',JSON.stringify(d));}
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function donLbl(key){
+  const map={donate:0,gift:1,sell:2,recycle:3,upcycle:4};
+  const idx=map[key];if(idx===undefined)return key;
+  return T[lang].donOpts[idx]||key;
+}
+function collDisplayName(coll){
+  // Use typeId to get localized name for built-in types
+  const tp=COLL_TYPES.find(t=>t.id===coll.typeId);
+  if(tp)return lang==='en'?tp.en:tp.tr;
+  return coll.name; // custom collection: keep original name
+}
+function today(){return new Date().toISOString().slice(0,10);}
+function weekStart(){let wd=new Date();wd.setDate(wd.getDate()-wd.getDay());return wd.toISOString().slice(0,10);}
+function activeCT(){const ad=loadD();const ac=ad.colls.find(c=>c.id===activeColl)||ad.colls[0];return COLL_TYPES.find(tp=>tp.id===ac.typeId)||COLL_TYPES[0];}
+
+function updateStreak(d){
+  const td=today();if(d.lastActive===td)return;
+  const yd=new Date();yd.setDate(yd.getDate()-1);
+  d.streak=(d.lastActive===yd.toISOString().slice(0,10))?(d.streak||0)+1:1;
+  d.lastActive=td;
+}
+
+// ─── TRANSLATIONS ────────────────────────────────────────────
+const T={
+  en:{
+    setupTitle:'Welcome to<br>One <em>Out</em>',setupSub:'Before we begin — what should we call you?',setupPlaceholder:'Your name...',setupBtn:'Begin',
+    introLabel:"Today's session",introTitle:"What are you<br><em>ready to let go?</em>",
+    introSub:"Name anything that weighs you down. A grudge, a habit, even an old shirt. If it feels heavy, it belongs here.",
+    fieldLabel:'What do you want to let go of?',timerLabel:'Close your eyes. Just feel it.',
+    decQ:'Does it give you energy — or weigh you down?',btnEnergy:'Energy',btnWeight:'Weight',
+    confQTxt:'Let go of',confNote:"You don't have to discard it right now.<br>This is just a decision.",
+    confYes:"Yes, it's out",confNo:'Not yet — save for later',
+    statScanLbl:'Considered',statWtLbl:'Felt heavy',statOutLbl:'Let go',
+    outSecLbl:'Released today',btnAgain:'Let go of something else',btnGoProfile:'Go to profile',
+    donLabel:'Before it leaves your hands',
+    donText:{wardrobe:'A garment with a second owner leads a second life.',kitchen:'Community fridges and food banks welcome kitchen surplus.'},
+    donOpts:['Donate','Gift someone','Sell','Recycle','Upcycle'],
+    reflTitle:"Why were you<br><em>holding on?</em>",reflSave:'Save & continue',reflSkip:'Skip — just let it go',reflNote:'Only for you. No one else will see this.',
+    poems:[["You arrived lighter.","The space you made\nis already breathing."],["Two things lighter.","Your shoulders\nremember how to drop."],["Three weights lifted.","Something in you\nknows the difference."],["Four things lighter.","Less is not empty.\nLess is yours."],["Five things lighter.","You're learning\nthe art of enough."]],
+    poems0:["You looked.","That's where it begins."],
+    ecoTitle:'Lighten the <em>world</em>',
+    ecoSub:'Log a habit you skipped today. Every choice leaves a measurable mark on the planet.',
+    ecoImpactLbl:'What you lightened for the world',ecoTotalLbl:'Total actions',ecoWeekLbl:'This week',
+    ecoCfYes_prefix:'Today I let go of',ecoCfYes_suffix:'',
+    ecoWorldNote:'The world is a little lighter today.\nYour choices compound.',
+    ecoCfNote:'Just for today is enough. That\'s how change starts.',
+    ecoCancelBtn:'Not today',
+    healthTitle:'Lighten your <em>body</em>',
+    healthSub:'Log an unhealthy habit you skipped today. Small choices compound into lasting change.',
+    healthImpactLbl:'What you lightened for your body',healthTotalLbl:'Total actions',healthWeekLbl:'This week',
+    healthCfYes_prefix:'Today I released',healthCfYes_suffix:'',
+    healthWorldNote:'Every time you release a craving,\nyour body breathes a little easier.',
+    healthCfNote:'Just for today is enough. Your body will thank you.',
+    healthCancelBtn:'Not today',
+    toastEco:'The world is a little lighter.',toastHealth:'Your body is lighter.',
+    cancel:'Cancel',
+    profSub:'Your journey so far',streakTxt:'day streak',weekTitle:'This week',
+    wOutLbl:'Released',wEcoLbl:'Eco',wHealthLbl:'Health',wScoreLbl:'Score',
+    chartLbl:'Lightness score',chartTotalLbl:'Total',
+    mLabelLight:'Lightness',mLabelStreak:'Streak',mLabelDays:'days',
+    phLabel:'Waiting for your decision',collNote5:'5-second scan — quick decisions',collNote10:'10-second scan — feel it fully',
+    collAdd:'+ New collection',ncTitle:'New collection',ncSub:'What are you sorting through?',ncDesc:'Letting go doesn\'t have to be big. Pick an area of your life — your wardrobe, your phone, your kitchen — and start clearing it out, one quick decision at a time.',ncCreate:'Create',ncCancel:'Cancel',
+    profPendLbl:'Still deciding',profEnergyLbl:'Giving energy',profReflLbl:'Reflections',profCollLbl:'Collections',clearBtn:'Clear all data',
+    navOut:'Out',navEco:'World',navHealth:'Body',navProfile:'Profile',
+    modalClose:'Close',
+    profDonLbl:'What to do with them',
+    diffLabel:'How hard was it to let go?',
+    diffSub:'This is just for you — no wrong answer.',
+    diffSkip:'Skip',letGo:'Release',del:'✕',nothingYet:'Nothing here yet.',noPending:'Nothing pending.',
+    toastEnergy:'Kept — it gives you energy.',toastOut:'Released. Feel the difference.',toastNotYet:"Saved — whenever you're ready.",
+    toastDecided:'Released. You were ready.',toastDel:'Removed.',
+    modalWeekOut:'What you released this week',modalWeekEco:'How you lightened the world this week',
+    modalWeekHealth:'How you lightened your body this week',modalWeekScore:'Points earned this week',
+    modalScanTitle:'Everything scanned',modalWtTitle:'What felt heavy',modalOutTitle:'Released this session',
+    placeholders:['e.g. blue jacket','e.g. a relationship I outgrew','e.g. cigarettes','e.g. that unread email','e.g. old running shoes','e.g. guilt about yesterday','e.g. an unfinished project','e.g. the need to be right','e.g. a subscription I forgot','e.g. always saying yes to everything','e.g. social media at breakfast','e.g. a friendship that drains me','e.g. comparing myself to others','e.g. clothes unworn for a year','e.g. overthinking before bed'],
+    setupDesc:'Name what weighs you down, sit with it for a few seconds, and decide: let go or hold on. A grudge, a habit, an addiction. Even a shirt you never wear. If it feels heavy, it counts.',
+    cloudHint:'This is your cloud. Let things go and watch it lighten.',
+    timerHint:'',
+    timerSkip:'I\'m ready',
+    globalScan:'Let go of something else',
+    btnEnergyDesc:'I want to keep this — it gives me life.',
+    btnWeightDesc:'This is heavy — I want to let it go.',
+  },
+  tr:{
+    setupTitle:"One <em>Out'a</em><br>Hoş Geldin",setupSub:'Başlamadan önce — sana nasıl hitap edelim?',setupPlaceholder:'Adın...',setupBtn:'Başla',
+    introLabel:'Bugünkü seans',introTitle:"Bırakmaya<br><em>hazır olduğun ne var?</em>",
+    introSub:"Seni ağırlaştıran her şeyi yaz. Bir kırgınlık, bir alışkanlık, hatta eski bir gömlek. Ağır geliyorsa yeri burası.",
+    fieldLabel:'Neyi bırakmak istiyorsun?',timerLabel:'Gözlerini kapat. Sadece hisset.',
+    decQ:'Sana enerji mi veriyor — yoksa ağırlık mı?',btnEnergy:'Enerji',btnWeight:'Ağırlık',
+    confQTxt:'Bırakıyor musun:',confNote:"Şu an bırakmak zorunda değilsin.<br>Sadece bir karar.",
+    confYes:'Evet, bırakıyorum',confNo:'Henüz değil — sonra karar veririm',
+    statScanLbl:'Düşündüğün',statWtLbl:'Ağır gelen',statOutLbl:'Bıraktığın',
+    outSecLbl:'Bugün bıraktıkların',btnAgain:'Başka bir şey bırak',btnGoProfile:'Profile git',
+    donLabel:'Bırakmadan önce',
+    donText:{wardrobe:'İkinci bir sahibi olan kıyafet, ikinci bir hayat yaşar.',kitchen:'Gıda bankaları ve toplum buzdolapları mutfak fazlasını değerlendirir.'},
+    donOpts:['Bağışla','Hediye et','Sat','Geri dönüştür','Dönüştür'],
+    reflTitle:"Neden tutuyordun<br><em>bunu?</em>",reflSave:'Kaydet ve devam et',reflSkip:'Geç — sadece bırak',reflNote:'Sadece senin için. Kimse görmeyecek.',
+    poems:[["Biraz daha hafifsin.","Açtığın alan\nzaten nefes alıyor."],["İki yük daha az.","Omuzların\ndüşmeyi hatırladı."],["Üç şey hafifledi.","İçinde bir şey\nfarkı biliyor."],["Dört şey daha az.","Az, boş değil.\nAz, senindir."],["Beş şey hafifledi.","Yeterliliğin\nsanatını öğreniyorsun."]],
+    poems0:["Baktın.","Başlangıç burada."],
+    ecoTitle:'Dünyayı <em>hafiflet</em>',
+    ecoSub:'Bugün vazgeçtiğin bir alışkanlığı kaydet. Her seçim gezegen üzerinde ölçülebilir bir iz bırakır.',
+    ecoImpactLbl:'Dünya için hafiflettiklerim',ecoTotalLbl:'Toplam eylem',ecoWeekLbl:'Bu hafta',
+    ecoCfYes_prefix:'Bugün',ecoCfYes_suffix:'alışkanlığımı bıraktım',
+    ecoWorldNote:'Dünya bugün biraz daha hafif.\nSeçimlerin birikmeli etki yaratıyor.',
+    ecoCfNote:'Sadece bugünlük yeterli. Değişim böyle başlar.',
+    ecoCancelBtn:'Bugün değil',
+    healthTitle:'Vücudunu <em>hafiflet</em>',
+    healthSub:'Bugün vazgeçtiğin sağlıksız bir alışkanlığı kaydet. Küçük seçimler kalıcı değişime dönüşür.',
+    healthImpactLbl:'Vücudum için hafiflettiklerim',healthTotalLbl:'Toplam eylem',healthWeekLbl:'Bu hafta',
+    healthCfYes_prefix:'Bugün',healthCfYes_suffix:'alışkanlığımı bıraktım',
+    healthWorldNote:'Her seferinde bir isteği bıraktığında,\nvücudun biraz daha rahat nefes alıyor.',
+    healthCfNote:'Sadece bugünlük yeterli. Vücudun sana teşekkür edecek.',
+    healthCancelBtn:'Bugün değil',
+    toastEco:'Dünya biraz daha hafif.',toastHealth:'Vücudun hafifledi.',
+    cancel:'İptal',
+    profSub:'Şimdiye kadar yolculuğun',streakTxt:'günlük seri',weekTitle:'Bu hafta',
+    wOutLbl:'Bırakılan',wEcoLbl:'Eco',wHealthLbl:'Sağlık',wScoreLbl:'Puan',
+    chartLbl:'Hafiflik skoru',chartTotalLbl:'Toplam',
+    mLabelLight:'Hafiflik',mLabelStreak:'Seri',mLabelDays:'gün',
+    phLabel:'Kararını bekleyenler',collNote5:'5 saniyelik tarama — hızlı kararlar',collNote10:'10 saniyelik tarama — tam hisset',
+    collAdd:'+ Yeni koleksiyon',ncTitle:'Yeni koleksiyon',ncSub:'Neyi düzenliyorsun?',ncDesc:'Bırakmak her zaman büyük şeyler olmak zorunda değil. Hayatının bir köşesini seç — dolabın, telefonun, mutfağın — ve tek tek kararlar vererek hafifletmeye başla.',ncCreate:'Oluştur',ncCancel:'İptal',
+    profPendLbl:'Hâlâ kararsız',profEnergyLbl:'Enerji verenler',profReflLbl:'Yansımalar',profCollLbl:'Koleksiyonlar',clearBtn:'Tüm verileri sil',
+    navOut:'Out',navEco:'Dünya',navHealth:'Vücut',navProfile:'Profil',
+    modalClose:'Kapat',
+    profDonLbl:'Ne yapacaksın bunlarla',
+    diffLabel:'Bırakmak ne kadar zordu?',
+    diffSub:'Sadece senin için — doğru ya da yanlış yok.',
+    diffSkip:'Geç',letGo:'Bırak',del:'✕',nothingYet:'Henüz hiçbir şey.',noPending:'Bekleyen karar yok.',
+    toastEnergy:'Tutuldu — sana enerji veriyor.',toastOut:'Bırakıldı. Farkı hisset.',toastNotYet:'Kaydedildi — hazır olunca.',
+    toastDecided:'Bırakıldı. Hazırmışsın.',toastDel:'Silindi.',
+    modalWeekOut:'Bu hafta bıraktıklarım',modalWeekEco:'Bu hafta dünya için hafiflettiklerim',
+    modalWeekHealth:'Bu hafta vücudum için hafiflettiklerim',modalWeekScore:'Bu hafta kazanılan puanlar',
+    modalScanTitle:'Baktığın her şey',modalWtTitle:'Ağır gelenler',modalOutTitle:'Bu seans bıraktıkların',
+    placeholders:['ör. mavi ceket','ör. bir ilişki','ör. sigara','ör. açılmamış e-postalar','ör. kullanmadığım spor ayakkabısı','ör. dünle ilgili suçluluk duygusu','ör. yarım kalan bir proje','ör. hep haklı olma ihtiyacı','ör. sabah sosyal medya açma alışkanlığı','ör. evet demek zorunda hissetmek','ör. beni yoran bir arkadaşlık','ör. kendimi başkalarıyla kıyaslamak','ör. yıldır giymediğim kıyafetler','ör. yatmadan önce aşırı düşünmek','ör. kullanmadığım abonelik'],
+    setupDesc:'Seni ağırlaştıran şeyi yaz, birkaç saniye onunla kal, sonra karar ver: bırak ya da tut. Bir kırgınlık, bir alışkanlık, bir bağımlılık. Hatta hiç giymediğin bir gömlek. Ağır geliyorsa yeter.',
+    cloudHint:'Bu senin bulutun. Bıraktıkça hafifliyor.',
+    timerHint:'',
+    timerSkip:'Hazırım',
+    globalScan:'Başka bir şey bırak',
+    btnEnergyDesc:'Bunu tutmak istiyorum — bana iyi geliyor.',
+    btnWeightDesc:'Bu ağır — bırakmak istiyorum.',
+  }
+};
+function tr(k){return T[lang][k]||'';}
+
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&l==='en')||(i===1&&l==='tr')));
+  applyT();
+  // Refresh all dynamic content
+  const d=loadD();
+  if(d.name)updateHeader(d);
+  buildCollBar();buildCatGrid('eco');buildCatGrid('health');buildCollTypeGrid();
+  updateStartBtn();updateActiveCollIndicator();updateGlobalScanBtn();
+  refreshPendChips();renderImpact('eco');renderImpact('health');
+  refreshCatStats('eco');refreshCatStats('health');
+  // Refresh profile if visible
+  const activeTab=document.querySelector('.tab-panel.active');
+  if(activeTab&&activeTab.id==='tab-profile')refreshProfile();
+  // Re-render poem if result visible
+  if(el('screen-result')&&el('screen-result').classList.contains('active'))renderPoem(sess.out.length);
+  // Re-render out list if result visible
+  if(el('screen-result')&&el('screen-result').classList.contains('active')){
+    const ul=el('outList');if(ul&&!sess.out.length)ul.innerHTML='<li class="empty-note">'+(lang==='en'?'Nothing released yet.':'Henüz hiçbir şey bırakılmadı.')+'</li>';
+  }
+}
+
+function applyT(){
+  const s=T[lang];
+  // setup
+  if(el('setupTitle'))el('setupTitle').innerHTML=s.setupTitle||'Welcome to<br><em>One Out</em>';
+  s_(el('setupSub'),'textContent',s.setupSub);
+  s_(el('setupDesc'),'textContent',s.setupDesc);
+  s_(el('setupInput'),'placeholder',s.setupPlaceholder);
+  s_(el('setupBtn'),'textContent',s.setupBtn);
+  // intro
+  if(el('introTitle'))el('introTitle').innerHTML=s.introTitle;
+  s_(el('introSub'),'textContent',s.introSub);
+  s_(el('cloudHint'),'textContent',s.cloudHint);
+  s_(el('fieldLabel'),'textContent',s.fieldLabel);
+  // timer/decision
+  s_(el('timerSkipTxt'),'textContent',s.timerSkip);
+  s_(el('decQ'),'textContent',s.decQ);
+  s_(el('btnEnergy'),'textContent',s.btnEnergy);
+  s_(el('btnWeight'),'textContent',s.btnWeight);
+  s_(el('btnEnergyDesc'),'textContent',s.btnEnergyDesc);
+  s_(el('btnWeightDesc'),'textContent',s.btnWeightDesc);
+  // quick mode
+  s_(el('quickQ'),'textContent',lang==='en'?'Still need it?':'Hâlâ ihtiyacın var mı?');
+  s_(el('quickKeepTxt'),'textContent',lang==='en'?'Keep':'Tut');
+  s_(el('quickLetGoTxt'),'textContent',lang==='en'?'Let go':'Bırak');
+  s_(el('quickKeepDesc'),'textContent',lang==='en'?'I still use this.':'Hâlâ kullanıyorum.');
+  s_(el('quickLetGoDesc'),'textContent',lang==='en'?'Time to move on.':'Gitme vakti.');
+  // confirm
+  s_(el('confQTxt'),'textContent',s.confQTxt);
+  if(el('confNote'))el('confNote').innerHTML=s.confNote;
+  s_(el('confYes'),'textContent',s.confYes);
+  s_(el('confNo'),'textContent',s.confNo);
+  s_(el('donLabel'),'textContent',s.donLabel);
+  // reflection
+  if(el('reflTitle'))el('reflTitle').innerHTML=s.reflTitle;
+  s_(el('reflSave'),'textContent',s.reflSave);
+  s_(el('reflSkip'),'textContent',s.reflSkip);
+  s_(el('reflNote'),'textContent',s.reflNote);
+  s_(el('reflInput'),'placeholder',lang==='en'?'Optional — just for you...':'İsteğe bağlı — sadece senin için...');
+  // result
+  s_(el('statScanLbl'),'textContent',s.statScanLbl);
+  s_(el('statWtLbl'),'textContent',s.statWtLbl);
+  s_(el('statOutLbl'),'textContent',s.statOutLbl);
+  s_(el('outSecLbl'),'textContent',s.outSecLbl);
+  s_(el('btnAgain'),'textContent',s.btnAgain);
+  s_(el('btnGoProfile'),'textContent',s.btnGoProfile);
+  // eco
+  if(el('ecoTitle'))el('ecoTitle').innerHTML=s.ecoTitle;
+  s_(el('ecoSub'),'textContent',s.ecoSub);
+  s_(el('ecoImpactLbl'),'textContent',s.ecoImpactLbl);
+  s_(el('ecoTotalLbl'),'textContent',s.ecoTotalLbl);
+  s_(el('ecoWeekLbl'),'textContent',s.ecoWeekLbl);
+  // health
+  if(el('healthTitle'))el('healthTitle').innerHTML=s.healthTitle;
+  s_(el('healthSub'),'textContent',s.healthSub);
+  s_(el('healthImpactLbl'),'textContent',s.healthImpactLbl);
+  s_(el('healthTotalLbl'),'textContent',s.healthTotalLbl);
+  s_(el('healthWeekLbl'),'textContent',s.healthWeekLbl);
+  // start placeholder cycling
+  startPlaceholderCycle();
+  // re-render poem if result visible
+  if(el('screen-result')&&el('screen-result').classList.contains('active'))renderPoem(sess.out.length);
+  // profile
+  s_(el('profSub'),'textContent',s.profSub);
+  s_(el('profStreakTxt'),'textContent',s.streakTxt);
+  s_(el('weekTitle'),'textContent',s.weekTitle);
+  s_(el('wOutLbl'),'textContent',s.wOutLbl);
+  s_(el('wEcoLbl'),'textContent',s.wEcoLbl);
+  s_(el('wHealthLbl'),'textContent',s.wHealthLbl);
+  s_(el('wScoreLbl'),'textContent',s.wScoreLbl);
+  s_(el('chartLbl'),'textContent',s.chartLbl);
+  s_(el('chartTotalLbl'),'textContent',s.chartTotalLbl);
+  s_(el('profPendLbl'),'textContent',s.profPendLbl);
+  s_(el('profCollLbl'),'textContent',s.profCollLbl);
+  s_(el('profEnergyLbl'),'textContent',s.profEnergyLbl);
+  s_(el('profReflLbl'),'textContent',s.profReflLbl);
+  s_(el('clearBtn'),'textContent',s.clearBtn);
+  // nav
+  s_(el('navOut'),'textContent',s.navOut);
+  s_(el('navEco'),'textContent',s.navEco);
+  s_(el('navHealth'),'textContent',s.navHealth);
+  s_(el('navProfile'),'textContent',s.navProfile);
+  // meta
+  s_(el('mLabelLight'),'textContent',s.mLabelLight);
+  s_(el('mLabelStreak'),'textContent',s.mLabelStreak);
+  s_(el('mLabelDays'),'textContent',s.mLabelDays);
+  s_(el('phLabel'),'textContent',s.phLabel);
+  s_(el('modalCloseBtn'),'textContent',s.modalClose);
+  if(el('chartLegend'))el('chartLegend').innerHTML=`<span style="color:var(--accentL)">■</span> Out &nbsp; <span style="color:var(--eco)">■</span> ${lang==='en'?'Eco':'Eco'} &nbsp; <span style="color:var(--health)">■</span> ${lang==='en'?'Health':'Vücut'}`;
+  // nc modal
+  s_(el('ncTitle'),'textContent',s.ncTitle);
+  s_(el('ncSub'),'textContent',s.ncSub);
+  s_(el('ncDesc'),'textContent',s.ncDesc);
+  s_(el('ncSaveBtn'),'textContent',s.ncCreate);
+  s_(el('ncCancelBtn'),'textContent',s.ncCancel);
+  s_(el('ncInput'),'placeholder',lang==='en'?'Collection name...':'Koleksiyon adı...');
+  // update start btn
+  updateStartBtn();
+}
+function s_(e,p,v){if(e)e[p]=v;}
+
+// ─── CLOUD ────────────────────────────────────────────────────
+function lerpH(a,b,r){return Math.round(a+(b-a)*r);}
+function updateCloud(n,svgId='cloudSvg'){
+  const ratio=Math.min(n/10,1);
+  const h=lerpH(215,35,ratio),s=lerpH(14,22,ratio),l=lerpH(64,88,ratio);
+  const fill=`hsl(${h},${s}%,${l}%)`;
+  // main svg
+  const cf=el('cFill');if(cf)cf.setAttribute('fill',fill);
+  const cb=el('cBody');if(cb)cb.style.transform=`translateY(${-ratio*12}px)`;
+  // rain
+  const r1=el('cR1'),r2=el('cR2'),r3=el('cR3');
+  if(r1)r1.style.opacity=Math.max(0,1-ratio*2.5);
+  if(r2)r2.style.opacity=Math.max(0,1-ratio*2);
+  if(r3)r3.style.opacity=Math.max(0,1-ratio*1.5);
+  const cRain=el('cRain');if(cRain)cRain.setAttribute('opacity',Math.max(0,1-ratio*1.2));
+  // shadow
+  const cs=el('cShadow');if(cs){cs.setAttribute('rx',44-ratio*20);cs.setAttribute('ry',6-ratio*4);cs.setAttribute('opacity',Math.max(0,0.45-ratio*0.45));}
+  // sparkles
+  const sp=el('cSparkles');if(sp)sp.style.opacity=Math.max(0,(ratio-0.5)*2);
+  // floating — always on
+  // result cloud
+  const rcf=el('rcFill');if(rcf)rcf.setAttribute('fill',fill);
+}
+
+// ─── TABS ─────────────────────────────────────────────────────
+function updateGlobalScanBtn(){
+  const gsb=el('globalScanBtn');if(!gsb)return;
+  const d=loadD();if(!d.name){gsb.style.display='none';return;}
+  // Hide only on setup, intro, and timer screens of the OUT tab
+  const activeTab=document.querySelector('.tab-panel.active');
+  const tabId=activeTab?activeTab.id:'';
+  const outActive=document.querySelector('#tab-out .screen.active');
+  const outScrId=outActive?outActive.id.replace('screen-',''):'';
+  const hideOnOut=outScrId==='setup'||outScrId==='intro'||outScrId==='timer'||outScrId==='result';
+  const hide=(tabId==='tab-out'&&hideOnOut);
+  gsb.style.display=hide?'none':'flex';
+  if(el('globalScanText'))el('globalScanText').textContent=T[lang].globalScan||'Let go of something';
+}
+function goToScan(){
+  switchTab('out');
+  clearInterval(timerInt);el('itemInput').value='';el('startBtn').disabled=true;
+  el('timerProgress').style.stroke='var(--accent)';
+  const introPanel=el('screen-intro');
+  if(introPanel){introPanel.classList.remove('first-use');introPanel.classList.add('has-history');}
+  refreshPendChips();showScr('intro');updateActiveCollIndicator();
+  setTimeout(()=>{el('itemInput').focus();},300);
+}
+function switchTab(tab){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  el('tab-'+tab).classList.add('active');
+  const navBtn=el('nav-'+tab);navBtn.classList.add('active');navBtn.classList.remove('nav-secondary');
+  el('progressBar').style.width='0%';
+  const backBtn=el('backNavBtn');if(backBtn)backBtn.style.display='none';
+  if(tab==='profile')refreshProfile();
+  if(tab==='eco'){buildCatGrid('eco');renderImpact('eco');refreshCatStats('eco');}
+  if(tab==='health'){buildCatGrid('health');renderImpact('health');refreshCatStats('health');}
+  updateGlobalScanBtn();
+}
+
+function showScr(id){
+  document.querySelectorAll('#tab-out .screen').forEach(s=>s.classList.remove('active'));
+  el('screen-'+id).classList.add('active');
+  const order=['setup','intro','timer','quick','decision','confirm','reflection','result'];
+  const i=order.indexOf(id);
+  el('progressBar').style.width=(i<=0?0:(i/(order.length-1))*100)+'%';
+  // Show back button on all screens except setup and intro
+  const bb=el('backNavBtn');
+  if(bb){bb.style.display=(id==='setup'||id==='intro')?'none':'flex'; bb.onclick=goBack;}
+  updateGlobalScanBtn();
+}
+function goBack(){
+  const active=document.querySelector('#tab-out .screen.active');
+  if(!active)return;
+  const id=active.id.replace('screen-','');
+  const order=['intro','timer','quick','decision','confirm','reflection','result'];
+  const i=order.indexOf(id);
+  if(i>0)showScr(order[i-1]);
+  else showScr('intro');
+}
+function showCatScr(tab,id){
+  document.querySelectorAll(`#tab-${tab} .screen`).forEach(s=>s.classList.remove('active'));
+  el(`${tab}-${id}`).classList.add('active');
+  const bb=el('backNavBtn');
+  if(bb)bb.style.display=id==='main'?'none':'flex';
+  if(id!=='main'&&bb){
+    bb.onclick=()=>{ showCatScr(tab,'main'); bb.style.display='none'; };
+  }
+  updateGlobalScanBtn();
+}
+
+// ─── SETUP ───────────────────────────────────────────────────
+el('setupInput').addEventListener('input',function(){el('setupBtn').disabled=!this.value.trim();});
+el('setupInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim())doSetup();});
+function doSetup(){
+  const name=el('setupInput').value.trim();if(!name)return;
+  const d=loadD();d.name=name;updateStreak(d);saveD(d);
+  updateHeader(d);showScr('intro');
+}
+function updateHeader(d){
+  if(el('profileBtn'))el('profileBtn').textContent=d.name||'—';
+  if(el('profName'))el('profName').innerHTML=`${lang==='en'?'Hello,':'Merhaba,'} <em>${d.name||'—'}</em>`;
+  if(el('mValLight'))el('mValLight').textContent=d.lightScore||0;
+  if(el('mValStreak'))el('mValStreak').textContent=d.streak||0;
+  if(el('profStreak'))el('profStreak').textContent=d.streak||0;
+  if(el('profStreakTxt'))el('profStreakTxt').textContent=tr('streakTxt');
+}
+
+// ─── COLLECTIONS ─────────────────────────────────────────────
+function buildCollBar(){
+  const row=el('collRow');if(!row)return;
+  const d=loadD();row.innerHTML='';
+  d.colls.forEach(c=>{
+    const b=document.createElement('button');b.className='coll-chip'+(c.id===activeColl?' active':'');
+    b.textContent=`${c.icon} ${collDisplayName(c)}`;b.onclick=()=>selectColl(c.id);row.appendChild(b);
+  });
+  const add=document.createElement('button');add.className='coll-add';add.textContent=tr('collAdd');
+  add.onclick=openNewColl;row.appendChild(add);
+  updateStartBtn();
+}
+function selectColl(id){
+  activeColl=id;buildCollBar();
+  // If on profile, navigate to scan screen
+  const activeTab=document.querySelector('.tab-panel.active');
+  if(activeTab&&activeTab.id==='tab-profile'){
+    goToScan();
+  }
+  updateActiveCollIndicator();
+}
+function updateActiveCollIndicator(){
+  const ind=el('activeCollIndicator');if(!ind)return;
+  const d=loadD();const c=d.colls.find(c=>c.id===activeColl);
+  if(c&&c.typeId!=='general'){
+    ind.innerHTML=`${c.icon} ${collDisplayName(c)} <span style="opacity:.5;margin-left:4px">✕</span>`;ind.style.display='inline-block';
+  } else {
+    ind.style.display='none';
+  }
+  updateStartBtn();
+}
+function resetToGeneral(){
+  const d=loadD();const gen=d.colls.find(c=>c.typeId==='general')||d.colls[0];
+  if(gen)activeColl=gen.id;
+  buildCollBar();updateActiveCollIndicator();
+}
+function updateStartBtn(){
+  const ct=activeCT();const secs=ct.s;
+  const note=el('collNote');if(note)note.textContent=secs===5?tr('collNote5'):tr('collNote10');
+  const tb=el('startBtnTxt');
+  if(lang==='en'&&tb)tb.textContent=`Begin the ${secs} seconds`;
+  if(lang==='tr'&&tb)tb.textContent=`${secs} saniyeyi başlat`;
+  el('startBtn').disabled=!(el('itemInput').value||'').trim();
+}
+function buildCollTypeGrid(){
+  const g=el('collTypeGrid');if(!g)return;g.innerHTML='';
+  COLL_TYPES.forEach(tp=>{
+    const b=document.createElement('div');b.className='coll-type-btn'+(selCollType===tp.id?' sel':'');
+    b.innerHTML=`<span class="coll-type-icon">${tp.icon}</span><span class="coll-type-label">${lang==='en'?tp.en:tp.tr}</span><span class="coll-type-timer">${tp.s}s</span>`;
+    b.onclick=()=>{
+      selCollType=tp.id;
+      // Auto-fill name with type label if field is empty or had previous auto-fill
+      const inp=el('ncInput');
+      const autoName=lang==='en'?tp.en:tp.tr;
+      if(!inp.value.trim()||inp.dataset.auto==='1'){inp.value=autoName;inp.dataset.auto='1';}
+      el('ncSaveBtn').disabled=false;
+      buildCollTypeGrid();
+    };
+    g.appendChild(b);
+  });
+}
+function openNewColl(){
+  selCollType='general';const inp=el('ncInput');inp.value='';inp.dataset.auto='0';el('ncSaveBtn').disabled=true;
+  buildCollTypeGrid();el('newCollOverlay').classList.add('open');
+}
+function closeNewColl(){el('newCollOverlay').classList.remove('open');}
+el('ncInput').addEventListener('input',function(){this.dataset.auto='0';el('ncSaveBtn').disabled=!this.value.trim();});
+function saveNewColl(){
+  const inp=el('ncInput');const tp2=COLL_TYPES.find(tp=>tp.id===(selCollType||'general'))||COLL_TYPES[0];const name=inp.value.trim()||(lang==='en'?tp2.en:tp2.tr);
+  const tp=COLL_TYPES.find(t=>t.id===(selCollType||'general'))||COLL_TYPES[0];
+  const d=loadD();d.colls.push({id:'c_'+Date.now(),name,typeId:tp.id,icon:tp.icon});
+  saveD(d);activeColl=d.colls[d.colls.length-1].id;closeNewColl();buildCollBar();
+  // Navigate to scan with new collection active
+  goToScan();
+  toast(lang==='en'?`${name} collection created — start scanning!`:`${name} koleksiyonu oluşturuldu — taramaya başla!`);
+}
+
+// ─── INPUT ───────────────────────────────────────────────────
+el('itemInput').addEventListener('input',function(){el('startBtn').disabled=!this.value.trim();});
+el('itemInput').addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim())startTimer();});
+
+// ─── TIMER ───────────────────────────────────────────────────
+function startTimer(){
+  cur=el('itemInput').value.trim();if(!cur)return;
+  el('startBtn').disabled=true;
+  // Warn if duplicate
+  const dd=loadD();if((dd.allOut||[]).some(i=>(i.text||i)===cur)){
+    toast(lang==='en'?'You released this before — going again.':'Bunu daha önce bırakmıştın — tekrar düşün.');
+  }
+  const ct=activeCT();timerSec=ct.s;
+  // Populate timer steps
+  const quick=ct.s===5;
+  if(el('timerItemInline'))el('timerItemInline').textContent=cur;
+  if(quick){
+    if(el('timerStep1'))el('timerStep1').textContent=lang==='en'?'Quick decision.':'Hızlı karar.';
+    if(el('timerStep2'))el('timerStep2').innerHTML=lang==='en'
+      ?'Look at <em>'+cur+'</em> — '+timerSec+' seconds.'
+      :'<em>'+cur+'</em> — '+timerSec+' saniye düşün.';
+    if(el('timerStep3'))el('timerStep3').textContent=lang==='en'?'Keep it — or let it go?':'Tut — ya da bırak?';
+  } else {
+    if(el('timerStep1'))el('timerStep1').textContent=lang==='en'?'Close your eyes.':'Gözlerini kapat.';
+    if(el('timerStep2'))el('timerStep2').innerHTML=lang==='en'
+      ?'Think about <em>'+cur+'</em> for '+timerSec+' seconds.'
+      :timerSec+' saniye boyunca <em>'+cur+'</em> hakkında düşün.';
+    if(el('timerStep3'))el('timerStep3').textContent=lang==='en'
+      ?'Does it give you energy — or weigh you down?'
+      :'Sana enerji mi veriyor — yoksa ağırlık mı?';
+  }
+  if(el('decItem'))el('decItem').textContent=cur;if(el('confItem'))el('confItem').textContent=cur;
+  const d=loadD();const c=d.colls.find(c=>c.id===activeColl);
+  if(el('timerTag'))el('timerTag').textContent=c?`${c.icon} ${collDisplayName(c)}`:'';
+  showScr('timer');
+  startBreathing();enableShake();
+  const skipBtn=el('timerSkipBtn');if(skipBtn){skipBtn.classList.remove('visible');setTimeout(()=>skipBtn.classList.add('visible'),isQuickMode()?1000:2000);}
+  const circ=2*Math.PI*63;const prog=el('timerProgress');
+  prog.style.strokeDasharray=circ;prog.style.strokeDashoffset=0;
+  let cnt=timerSec;if(el('timerNum'))el('timerNum').textContent=cnt;
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    cnt--;if(el('timerNum'))el('timerNum').textContent=cnt;
+    prog.style.strokeDashoffset=circ*(1-cnt/timerSec);
+    prog.style.stroke=cnt<=2?'var(--weight)':'var(--accent)';
+    if(cnt<=0){clearInterval(timerInt);stopBreathing();disableShake();afterTimer();}
+  },1000);
+}
+function skipTimer(){
+  clearInterval(timerInt);stopBreathing();disableShake();afterTimer();
+}
+function isQuickMode(){
+  const ct=activeCT();
+  return ct.s===5; // 5-second collections = quick mode
+}
+
+function afterTimer(){
+  sess.scan.push(cur);
+  if(isQuickMode()){
+    // Quick mode: show simple keep/let-go screen
+    if(el('quickItem'))el('quickItem').textContent=cur;
+    if(el('quickQ'))el('quickQ').textContent=lang==='en'?'Still need it?':'Hâlâ ihtiyacın var mı?';
+    if(el('quickKeepTxt'))el('quickKeepTxt').textContent=lang==='en'?'Keep':'Tut';
+    if(el('quickLetGoTxt'))el('quickLetGoTxt').textContent=lang==='en'?'Let go':'Bırak';
+    if(el('quickKeepDesc'))el('quickKeepDesc').textContent=lang==='en'?'I still use this.':'Hâlâ kullanıyorum.';
+    if(el('quickLetGoDesc'))el('quickLetGoDesc').textContent=lang==='en'?'Time to move on.':'Gitme vakti.';
+    showScr('quick');
+  } else {
+    showScr('decision');
+  }
+}
+
+// ─── QUICK MODE DECISIONS ────────────────────────────────────
+function quickKeep(){
+  sess.energy.push(cur);const d=loadD();
+  d.allEnergy.push({text:cur,coll:activeColl,date:today()});saveD(d);
+  toast(lang==='en'?'Kept!':'Tutuldu!');
+  setTimeout(()=>goAgain(),600);
+}
+function quickLetGo(){
+  sess.wt.push(cur);chosenDonation=null;
+  const ct=activeCT();
+  if(ct.physical){
+    // Physical: show confirm screen with donation options
+    const s=T[lang];const dw=el('donWrap');
+    dw.style.display='block';
+    if(el('donLabel'))el('donLabel').textContent=s.donLabel;
+    if(el('donText'))el('donText').textContent=s.donText[ct.id]||s.donText.wardrobe;
+    const opts=el('donOpts');opts.innerHTML='';
+    const note=el('donSelectedNote');if(note)note.textContent='';
+    s.donOpts.forEach((o,i)=>{
+      const sp=document.createElement('span');sp.className='d-opt';sp.textContent=o;
+      sp.onclick=()=>{
+        chosenDonation={label:o,key:['donate','gift','sell','recycle','upcycle'][i]||'other'};
+        opts.querySelectorAll('.d-opt').forEach(x=>x.classList.remove('chosen'));
+        sp.classList.add('chosen');
+        if(note)note.textContent=lang==='en'?'Great choice — noted.':'Güzel bir karar — not alındı.';
+      };
+      opts.appendChild(sp);
+    });
+    if(el('confQTxt'))el('confQTxt').textContent=lang==='en'?'Let go of':'Bırakıyor musun:';
+    if(el('confItem'))el('confItem').textContent=cur;
+    if(el('confNote'))el('confNote').innerHTML=lang==='en'?'Quick decision — trust your gut.':'Hızlı karar — içgüdüne güven.';
+    if(el('confYes'))el('confYes').textContent=lang==='en'?'Let it go':'Bırak';
+    if(el('confNo'))el('confNo').textContent=lang==='en'?'Keep it':'Tut';
+    showScr('confirm');
+  } else {
+    // Non-physical: instant release
+    confirmOut();
+  }
+}
+
+// ─── DECISIONS ───────────────────────────────────────────────
+function chooseEnergy(){
+  sess.energy.push(cur);const d=loadD();
+  d.allEnergy.push({text:cur,coll:activeColl,date:today()});saveD(d);
+  toast(tr('toastEnergy'));
+  // Brief pause then back to scan — energy items are kept, no release flow needed
+  setTimeout(()=>goAgain(),800);
+}
+let chosenDonation=null;
+function chooseWeight(){
+  sess.wt.push(cur);chosenDonation=null;
+  const ct=activeCT();const s=T[lang];
+  if(el('confQTxt'))el('confQTxt').textContent=s.confQTxt;
+  if(el('confItem'))el('confItem').textContent=cur;
+  if(el('confNote'))el('confNote').innerHTML=s.confNote;
+  if(el('confYes'))el('confYes').textContent=s.confYes;
+  if(el('confNo'))el('confNo').textContent=s.confNo;
+  const dw=el('donWrap');
+  if(ct.physical){
+    dw.style.display='block';
+    if(el('donLabel'))el('donLabel').textContent=s.donLabel;
+    if(el('donText'))el('donText').textContent=s.donText[ct.id]||s.donText.wardrobe;
+    const opts=el('donOpts');opts.innerHTML='';
+    const note=el('donSelectedNote');if(note)note.textContent='';
+    s.donOpts.forEach((o,i)=>{
+      const sp=document.createElement('span');sp.className='d-opt';sp.textContent=o;
+      sp.onclick=()=>{
+        chosenDonation={label:o,key:['donate','gift','sell','recycle','upcycle'][i]||'other'};
+        opts.querySelectorAll('.d-opt').forEach(x=>x.classList.remove('chosen'));
+        sp.classList.add('chosen');
+        if(note)note.textContent=lang==='en'?'Great choice — noted.':'Güzel bir karar — not alındı.';
+      };
+      opts.appendChild(sp);
+    });
+  } else {dw.style.display='none';chosenDonation=null;}
+  showScr('confirm');
+}
+function confirmOut(){
+  sess.out.push(cur);const d=loadD();
+  d.allPend=d.allPend.filter(i=>(i.text||i)!==cur);
+  const outEntry={text:cur,coll:activeColl,date:today()};
+  if(chosenDonation)outEntry.donation=chosenDonation;
+  const ct=activeCT();
+  const autoScores={general:6,wardrobe:4,digital:3,kitchen:4,photos:3,emotional:8};
+  const pts=autoScores[ct.id]||6;
+  outEntry.autoScore=pts;
+  d.allOut.push(outEntry);
+  d.lightScore=(d.lightScore||0)+pts;
+  addHistory(d,pts,0,0);updateStreak(d);saveD(d);
+  updateCloud(d.allOut.length);
+  if(el('mValLight'))el('mValLight').textContent=d.lightScore;if(el('mValStreak'))el('mValStreak').textContent=d.streak||1;
+  toast(tr('toastOut'));
+  // Quick mode: skip reflection, go to result
+  // Deep mode: go to reflection first
+  if(isQuickMode())showResult();
+  else showRefl();
+}
+function confirmNotYet(){
+  const d=loadD();
+  if(!d.allPend.some(i=>(i.text||i)===cur))d.allPend.push({text:cur,coll:activeColl,date:today()});
+  saveD(d);toast(tr('toastNotYet'));
+  showResult();
+}
+function addHistory(d,out,eco,health){
+  const td=today();let e=d.history.find(h=>h.date===td);
+  if(!e){e={date:td,out:0,eco:0,health:0,sessions:0};d.history.push(e);}
+  e.out=(e.out||0)+out;e.eco=(e.eco||0)+eco;e.health=(e.health||0)+health;
+  if(out>0)e.sessions=(e.sessions||0)+1;
+}
+
+// ─── REFLECTION ──────────────────────────────────────────────
+function showRefl(){
+  if(el('reflItem'))el('reflItem').textContent=cur;el('reflInput').value='';
+  clearInterval(reflInt);
+  showScr('reflection');
+}
+function saveRefl(){
+  clearInterval(reflInt);
+  const txt=el('reflInput').value.trim();
+  if(txt){const d=loadD();if(!d.reflections)d.reflections=[];d.reflections.push({item:cur,note:txt,date:today()});saveD(d);}
+  showResult();
+}
+function skipRefl(){clearInterval(reflInt);showResult();}
+
+// ─── RESULT ──────────────────────────────────────────────────
+function renderPoem(n){
+  const P=T[lang].poems,P0=T[lang].poems0;
+  const p=n===0?P0:P[Math.min(n-1,P.length-1)];
+  const rp=el('resultPoem'),rs=el('resultSub');
+  if(rp)rp.innerHTML=p[0].split("\n").join("<br>");
+  if(rs)rs.innerHTML=(p[1]||"").split("\n").join("<br>");
+}
+function showResult(){
+  const n=sess.out.length;
+  if(el('statScan'))el('statScan').textContent=sess.scan.length;if(el('statWt'))el('statWt').textContent=sess.wt.length;if(el('statOut'))el('statOut').textContent=n;
+  // First-ever release: special message
+  const d=loadD();const totalEver=(d.allOut||[]).length;
+  if(totalEver===1&&n===1){
+    const firstP=lang==='en'?['Your first step.','That was the hardest one. Everything gets lighter from here.']:['İlk adımın.','En zoru buydu. Bundan sonrası hafifleyecek.'];
+    if(el('resultPoem'))el('resultPoem').innerHTML=firstP[0];
+    if(el('resultSub'))el('resultSub').innerHTML=firstP[1];
+  } else {
+    const P=T[lang].poems,P0=T[lang].poems0;
+    const p=n===0?P0:P[Math.min(n-1,P.length-1)];
+    if(el('resultPoem'))el('resultPoem').innerHTML=p[0].replace(/\n/g,'<br>');
+    if(el('resultSub'))el('resultSub').innerHTML=(p[1]||'').replace(/\n/g,'<br>');
+  }
+  const ul=el('outList');if(ul){ul.innerHTML='';
+  if(!sess.out.length)ul.innerHTML=`<li class="empty-note">${lang==='en'?'Nothing released yet.':'Henüz hiçbir şey bırakılmadı.'}</li>`;
+  else sess.out.forEach(item=>{const li=document.createElement('li');li.className='out-item';li.innerHTML=`<span class="out-dot"></span>${esc(item)}`;ul.appendChild(li);});}
+  updateCloud(d.allOut.length);
+  showScr('result');
+  // Celebrate if items were released
+  if(n>0)setTimeout(celebrate,300);
+}
+function goAgain(){
+  clearInterval(timerInt);stopBreathing();disableShake();
+  el('itemInput').value='';el('startBtn').disabled=true;
+  el('timerProgress').style.stroke='var(--accent)';
+  const introPanel=el('screen-intro');
+  if(introPanel){introPanel.classList.remove('first-use');introPanel.classList.add('has-history');}
+  refreshPendChips();updateActiveCollIndicator();showScr('intro');
+}
+
+// ─── PENDING CHIPS ───────────────────────────────────────────
+function refreshPendChips(){
+  const d=loadD();const ph=el('pendingHint');const cl=el('pendingChips');cl.innerHTML='';
+  const items=d.allPend||[];
+  if(!items.length){ph.style.display='none';return;}
+  ph.style.display='block';if(el('phLabel'))el('phLabel').textContent=tr('phLabel');
+  items.slice(0,5).forEach(item=>{
+    const txt=item.text||item;const b=document.createElement('button');b.className='chip';b.textContent=txt;
+    b.onclick=()=>{cur=txt;if(el('confItem'))el('confItem').textContent=txt;el('donWrap').style.display='none';showScr('confirm');};
+    cl.appendChild(b);
+  });
+}
+
+// ─── ECO / HEALTH GRIDS ──────────────────────────────────────
+function buildCatGrid(type){
+  const cats=type==='eco'?ECO:HEALTH;const cls=type;
+  const g=el(`${type}Grid`);if(!g)return;
+  const d=loadD();const td=today();const logKey=type==='eco'?'ecoLog':'healthLog';
+  g.innerHTML='';
+  cats.forEach(cat=>{
+    const cnt=(d[logKey]||[]).filter(e=>e.id===cat.id&&e.date===td).length;
+    const card=document.createElement('div');card.className=`cat-card ${cls}`;
+    card.innerHTML=`<span class="cat-card-icon">${cat.icon}</span>
+      <div class="cat-card-name">${lang==='en'?cat.en:cat.tr}</div>
+      <div class="cat-card-impact ${cls}">${lang==='en'?cat.impEn:cat.impTr}</div>
+      <div class="cat-card-what">${lang==='en'?cat.wEn:cat.wTr}</div>
+      ${cnt?`<div class="cat-card-count">${lang==='en'?'Today':'Bugün'}: ${cnt}×</div>`:''}`;
+    card.onclick=()=>selectCat(type,cat);g.appendChild(card);
+  });
+}
+
+function selectCat(type,cat){
+  const catName=lang==='en'?cat.en:cat.tr;
+  if(type==='eco'){
+    curEcoCat=cat;
+    if(el('ecoCfIcon'))el('ecoCfIcon').textContent=cat.icon;
+    if(el('ecoCfTitle'))el('ecoCfTitle').textContent=catName;
+    if(el('ecoCfImpact'))el('ecoCfImpact').textContent='\u2192 '+(lang==='en'?cat.impEn:cat.impTr);
+    if(el('ecoCfWhat'))el('ecoCfWhat').textContent=lang==='en'?cat.wEn:cat.wTr;
+    if(el('ecoCfNote'))el('ecoCfNote').textContent=T[lang].ecoCfNote;
+    if(el('ecoCancelBtn'))el('ecoCancelBtn').textContent=T[lang].ecoCancelBtn;
+    if(el('ecoWorldNote'))el('ecoWorldNote').innerHTML=T[lang].ecoWorldNote.replace(/\n/g,'<br>');
+    const btn=el('ecoCfYes');
+    if(btn)btn.textContent=lang==='en'?('Today I let go of '+catName):('Bugün '+catName.toLowerCase()+' alışkanlığımı bıraktım');
+    showCatScr('eco','confirm');
+  } else {
+    curHealthCat=cat;
+    if(el('healthCfIcon'))el('healthCfIcon').textContent=cat.icon;
+    if(el('healthCfTitle'))el('healthCfTitle').textContent=catName;
+    if(el('healthCfImpact'))el('healthCfImpact').textContent='\u2192 '+(lang==='en'?cat.impEn:cat.impTr);
+    if(el('healthCfWhat'))el('healthCfWhat').textContent=lang==='en'?cat.wEn:cat.wTr;
+    if(el('healthCfNote'))el('healthCfNote').textContent=T[lang].healthCfNote;
+    if(el('healthCancelBtn'))el('healthCancelBtn').textContent=T[lang].healthCancelBtn;
+    if(el('healthWorldNote'))el('healthWorldNote').innerHTML=T[lang].healthWorldNote.replace(/\n/g,'<br>');
+    const btn=el('healthCfYes');
+    if(btn)btn.textContent=lang==='en'?('Today I released '+catName):('Bugün '+catName.toLowerCase()+' alışkanlığımı bıraktım');
+    showCatScr('health','confirm');
+  }
+}
+
+function confirmCat(type){
+  const cat=type==='eco'?curEcoCat:curHealthCat;if(!cat)return;
+  const d=loadD();const logKey=type==='eco'?'ecoLog':'healthLog';
+  if(!d[logKey])d[logKey]=[];
+  d[logKey].push({id:cat.id,date:today(),score:cat.score,unit:cat.unit||'',amt:cat.amt||0,benefit:cat.benefit||''});
+  d.lightScore=(d.lightScore||0)+cat.score;
+  addHistory(d,0,type==='eco'?cat.score:0,type==='health'?cat.score:0);
+  saveD(d);if(el('mValLight'))el('mValLight').textContent=d.lightScore;
+  toast(type==='eco'?tr('toastEco'):tr('toastHealth'));
+  showCatScr(type,'main');buildCatGrid(type);refreshCatStats(type);renderImpact(type);
+}
+function cancelCat(type){showCatScr(type,'main');}
+
+function refreshCatStats(type){
+  const d=loadD();const logKey=type==='eco'?'ecoLog':'healthLog';const ws=weekStart();
+  const log=d[logKey]||[];const total=log.length;const week=log.filter(e=>e.date>=ws).length;
+  if(type==='eco'){
+    if(el('ecoTotal'))el('ecoTotal').textContent=total;if(el('ecoWeek'))el('ecoWeek').textContent=week;
+    const sr=el('ecoScoreRow');if(sr)sr.style.display=total>0?'flex':'none';
+    const hint=el('ecoEmptyHint');if(hint){hint.style.display=total>0?'none':'block';
+      hint.textContent=lang==='en'?'Pick any card above to log your first choice for the planet.':'Dünya için ilk seçimini kaydetmek için yukarıdan bir kart seç.';}
+  } else {
+    if(el('healthTotal'))el('healthTotal').textContent=total;if(el('healthWeek'))el('healthWeek').textContent=week;
+    const sr=el('healthScoreRow');if(sr)sr.style.display=total>0?'flex':'none';
+    const hint=el('healthEmptyHint');if(hint){hint.style.display=total>0?'none':'block';
+      hint.textContent=lang==='en'?'Pick any card above to log your first healthy choice.':'Vücudun için ilk sağlıklı seçimini kaydetmek için yukarıdan bir kart seç.';}
+  }
+}
+
+function renderImpact(type){
+  if(type==='eco'){
+    const d=loadD();const t_={plastic_g:0,co2_g:0,water_l:0,pkg_g:0};
+    (d.ecoLog||[]).forEach(e=>{if(t_[e.unit]!==undefined)t_[e.unit]+=e.amt||0;});
+    const total=t_.plastic_g+t_.co2_g+t_.water_l+t_.pkg_g;
+    const card=el('ecoImpactGrid').closest('.impact-card');
+    if(total===0){card.style.display='none';return;}
+    card.style.display='block';
+    const g=el('ecoImpactGrid');g.innerHTML='';
+    [{v:(t_.plastic_g/1000).toFixed(2)+'kg',d:lang==='en'?'plastic saved':'plastik azaldı'},
+     {v:(t_.co2_g/1000).toFixed(2)+'kg',d:lang==='en'?'CO₂ less':'CO₂ azaldı'},
+     {v:t_.water_l+'L',d:lang==='en'?'water saved':'su tasarrufu'},
+     {v:(t_.pkg_g/1000).toFixed(2)+'kg',d:lang==='en'?'packaging less':'ambalaj azaldı'}
+    ].forEach(item=>{const div=document.createElement('div');div.innerHTML=`<div class="impact-item-num eco">${item.v}</div><div class="impact-item-desc">${item.d}</div>`;g.appendChild(div);});
+  } else {
+    const d=loadD();const ws=weekStart();const log=(d.healthLog||[]).filter(e=>e.date>=ws);
+    const sleep=log.filter(e=>e.benefit==='sleep').length;
+    const nutr=log.filter(e=>e.benefit==='nutrition').length;
+    const mindful=log.filter(e=>e.benefit==='mindful').length;
+    const total=sleep+nutr+mindful;
+    const card=el('healthImpactGrid').closest('.impact-card');
+    if(total===0){card.style.display='none';return;}
+    card.style.display='block';
+    const g=el('healthImpactGrid');g.innerHTML='';
+    [{v:sleep,d:lang==='en'?'sleep choices':'uyku seçimi'},
+     {v:nutr,d:lang==='en'?'nutrition choices':'beslenme seçimi'},
+     {v:mindful,d:lang==='en'?'mindful moments':'bilinçli an'},
+     {v:total,d:lang==='en'?'total this week':'bu hafta toplam'}
+    ].forEach(item=>{const div=document.createElement('div');div.innerHTML=`<div class="impact-item-num health">${item.v}</div><div class="impact-item-desc">${item.d}</div>`;g.appendChild(div);});
+  }
+}
+
+// ─── PROFILE ─────────────────────────────────────────────────
+function renderDonationGroups(d){
+  const sec=el('profDonSection');const grps=el('profDonGroups');
+  if(!sec||!grps)return;
+  const items=(d.allOut||[]).filter(i=>i&&i.donation);
+  if(!items.length){sec.style.display='none';return;}
+  sec.style.display='block';grps.innerHTML='';
+  // Group by donation key
+  const groups={};
+  items.forEach(item=>{
+    const k=item.donation.key||'other';
+    const label=donLbl(k);
+    if(!groups[k])groups[k]={label,items:[]};
+    groups[k].items.push(item);
+  });
+  Object.entries(groups).forEach(([k,g])=>{
+    const wrap=document.createElement('div');wrap.style.cssText='margin-bottom:10px;';
+    const lbl=document.createElement('div');
+    lbl.style.cssText='font-size:8px;letter-spacing:.18em;color:var(--eco);text-transform:uppercase;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid var(--border);';
+    lbl.textContent=donLbl(k)+' ('+g.items.length+')';
+    wrap.appendChild(lbl);
+    const ul=document.createElement('ul');ul.className='prof-list';
+    g.items.forEach(item=>{
+      const li=document.createElement('li');li.className='prof-item';
+      const txt=item.text||(typeof item==='string'?item:'');
+      li.innerHTML='<span class="prof-item-text">'+esc(txt)+'</span>';
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);grps.appendChild(wrap);
+  });
+}
+
+function refreshProfile(){
+  const d=loadD();updateHeader(d);
+  // Empty state
+  const isEmpty=(d.allOut||[]).length===0&&(d.ecoLog||[]).length===0&&(d.healthLog||[]).length===0;
+  const emptyCard=el('profEmptyCard');
+  if(emptyCard){
+    emptyCard.style.display=isEmpty?'block':'none';
+    if(el('profEmptyTitle'))el('profEmptyTitle').textContent=lang==='en'?'Your story starts here':'Hikayenin burada başlıyor';
+    if(el('profEmptyText'))el('profEmptyText').textContent=lang==='en'?'Go to the Out tab and name something you want to release. That first step is the hardest — and it counts.':'Out sekmesine git ve bırakmak istediğin bir şey yaz. İlk adım en zoru — ve en değerlisi.';
+  }
+  if(el('chartTotalNum'))el('chartTotalNum').textContent=d.lightScore||0;
+  const ws=weekStart();const wh=(d.history||[]).filter(h=>h.date>=ws);
+  if(el('wOut'))el('wOut').textContent=(d.allOut||[]).filter(i=>i.date&&i.date>=ws).length;
+  if(el('wEco'))el('wEco').textContent=(d.ecoLog||[]).filter(e=>e.date>=ws).length;
+  if(el('wHealth'))el('wHealth').textContent=(d.healthLog||[]).filter(h=>h.date>=ws).length;
+  if(el('wScore'))el('wScore').textContent=wh.reduce((a,h)=>a+(h.out||0)+(h.eco||0)+(h.health||0),0);
+  drawChart(d);
+  // Collections
+  const sec=el('profCollSecs');sec.innerHTML='';
+  d.colls.forEach(coll=>{
+    const items=(d.allOut||[]).filter(i=>(i.coll||'default')===coll.id);
+    if(!items.length)return;
+    const s=document.createElement('div');s.className='prof-section';
+    const h=document.createElement('div');h.className='prof-section-title';
+    h.innerHTML=`<span class="prof-section-icon">${coll.icon}</span><span class="prof-section-name">${collDisplayName(coll)}</span>`;
+    s.appendChild(h);
+    const ul=document.createElement('ul');ul.className='prof-list';
+    [...items].reverse().forEach((item)=>{
+      const gi=(d.allOut||[]).findIndex(x=>x===item);
+      const itemTxt=item.text||item;
+      const donBadge=item.donation
+        ? '<span style="font-size:8px;letter-spacing:.1em;color:var(--eco);text-transform:uppercase;border:1px solid var(--eco);border-radius:20px;padding:2px 7px;flex-shrink:0">'+donLbl(item.donation.key)+'</span>'
+        : '';
+      const li=document.createElement('li');li.className='prof-item';
+      li.innerHTML='<span class="prof-item-text">'+itemTxt+'</span><div style="display:flex;gap:5px;align-items:center;flex-shrink:0">'+donBadge+'<button class="del-btn" onclick="delOut('+gi+')">'+tr('del')+'</button></div>';
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);sec.appendChild(s);
+  });
+  // String-format old items
+  const old=(d.allOut||[]).filter(i=>typeof i==='string');
+  if(old.length){const s=document.createElement('div');s.className='prof-section';const h=document.createElement('div');h.className='sec-label';h.textContent=tr('wOutLbl');s.appendChild(h);const ul=document.createElement('ul');ul.className='prof-list';old.forEach(item=>{const li=document.createElement('li');li.className='prof-item';li.innerHTML=`<span class="prof-item-text">${item}</span>`;ul.appendChild(li);});s.appendChild(ul);sec.appendChild(s);}
+  renderProfPending();renderProfList('profEnergyList',d.allEnergy||[],'allEnergy');
+  renderDonationGroups(d);
+  // update profDonLbl
+  const pdl=el('profDonLbl');if(pdl)pdl.textContent=tr('profDonLbl');
+  const refs=d.reflections||[];const rs=el('profReflSec');
+  if(!refs.length){if(rs)rs.style.display='none';}
+  else{if(rs)rs.style.display='block';renderReflections(refs);}
+}
+function renderProfPending(){
+  const d=loadD();const ul=el('profPendList');ul.innerHTML='';
+  const items=d.allPend||[];
+  if(!items.length){ul.innerHTML=`<li class="empty-note">${tr('noPending')}</li>`;return;}
+  items.forEach((item,i)=>{
+    const txt=item.text||item;const safe=txt.replace(/'/g,"\\'");
+    const li=document.createElement('li');li.className='prof-item';
+    li.innerHTML=`<span class="prof-item-text">${esc(txt)}</span>
+      <div class="item-acts"><button class="decide-btn" onclick="decidePend('${safe}')">${tr('letGo')}</button>
+      <button class="del-btn" onclick="delList('allPend',${i})">${tr('del')}</button></div>`;
+    ul.appendChild(li);
+  });
+}
+function renderProfList(id,items,key){
+  const ul=el(id);ul.innerHTML='';
+  if(!items.length){ul.innerHTML=`<li class="empty-note">${tr('nothingYet')}</li>`;return;}
+  [...items].reverse().forEach((item,ri)=>{
+    const i=items.length-1-ri;const txt=item.text||item;
+    const li=document.createElement('li');li.className='prof-item';
+    li.innerHTML=`<span class="prof-item-text">${esc(txt)}</span><button class="del-btn" onclick="delList('${key}',${i})">${tr('del')}</button>`;
+    ul.appendChild(li);
+  });
+}
+function renderReflections(refs){
+  const ul=el('profReflList');ul.innerHTML='';
+  [...refs].reverse().forEach(r=>{const li=document.createElement('li');li.className='prof-item';li.style.cssText='flex-direction:column;align-items:flex-start;gap:3px;';li.innerHTML=`<span class="prof-item-text">${esc(r.item)}</span><span style="font-size:11px;color:var(--muted);font-family:'Cormorant Garamond',serif;font-style:italic">"${esc(r.note)}"</span>`;ul.appendChild(li);});
+}
+function delOut(idx){const d=loadD();if(d.allOut){const item=d.allOut[idx];const pts=item&&item.autoScore?item.autoScore:6;d.allOut.splice(idx,1);d.lightScore=Math.max(0,(d.lightScore||0)-pts);}saveD(d);updateCloud(d.allOut.length);if(el('mValLight'))el('mValLight').textContent=d.lightScore;toast(tr('toastDel'));refreshProfile();}
+function delList(key,idx){const d=loadD();if(d[key])d[key].splice(idx,1);saveD(d);toast(tr('toastDel'));refreshProfile();}
+function decidePend(txt){const d=loadD();d.allPend=d.allPend.filter(i=>(i.text||i)!==txt);const ct=activeCT();const autoScores={general:6,wardrobe:4,digital:3,kitchen:4,photos:3,emotional:8};const pts=autoScores[ct.id]||6;d.allOut.push({text:txt,coll:activeColl,date:today(),autoScore:pts});d.lightScore=(d.lightScore||0)+pts;addHistory(d,pts,0,0);updateStreak(d);saveD(d);updateCloud(d.allOut.length);if(el('mValLight'))el('mValLight').textContent=d.lightScore;toast(tr('toastDecided'));refreshProfile();}
+function clearAll(){
+  localStorage.removeItem('oneout');
+  sess={scan:[],wt:[],out:[],energy:[]};activeColl='default';
+  if(el('setupInput'))el('setupInput').value='';
+  if(el('setupBtn'))el('setupBtn').disabled=true;
+  // Clear visible UI
+  const ph=el('pendingHint');if(ph)ph.style.display='none';
+  const pc=el('pendingChips');if(pc)pc.innerHTML='';
+  if(el('profileBtn'))el('profileBtn').textContent='—';
+  updateActiveCollIndicator();buildCollBar();
+  switchTab('out');showScr('setup');
+  toast(lang==='en'?'All data cleared.':'Tüm veriler silindi.');
+}
+
+// ─── CHART ───────────────────────────────────────────────────
+function drawChart(d){
+  const svg=el('chartSvg');const grid=el('chartDayGrid');
+  if(!svg)return;svg.innerHTML='';if(grid)grid.innerHTML='';
+  const hist=d.history||[];
+  const DAYS_EN=['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const DAYS_TR=['Pz','Pt','Sl','Ça','Pe','Cu','Ct'];
+  const dayNames=lang==='tr'?DAYS_TR:DAYS_EN;
+  const dates=Array.from({length:7},(_,i)=>{const dt=new Date();dt.setDate(dt.getDate()-(6-i));return dt.toISOString().slice(0,10);});
+  const maxS=Math.max(...dates.map(dt=>{const e=hist.find(h=>h.date===dt)||{};return(e.out||0)+(e.eco||0)+(e.health||0);}),1);
+  const W=100/7;const H=52;
+  // Day label grid (above chart)
+  if(grid){
+    dates.forEach((dt,i)=>{
+      const e=hist.find(h=>h.date===dt)||{};
+      const total=(e.out||0)+(e.eco||0)+(e.health||0);
+      const isToday=dt===today();
+      const cell=document.createElement('div');
+      cell.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px;';
+      const dayLbl=document.createElement('div');
+      dayLbl.style.cssText=`font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:${isToday?'var(--accent)':'var(--muted)'};font-family:'DM Mono',monospace;`;
+      dayLbl.textContent=dayNames[new Date(dt+'T12:00:00').getDay()];
+      const dot=document.createElement('div');
+      dot.style.cssText=`width:6px;height:6px;border-radius:50%;background:${total>0?'var(--accentL)':'var(--border)'};margin:0 auto;`;
+      cell.appendChild(dayLbl);cell.appendChild(dot);grid.appendChild(cell);
+    });
+  }
+  // Bar chart
+  const W2=100/7;
+  dates.forEach((dt,i)=>{
+    const e=hist.find(h=>h.date===dt)||{out:0,eco:0,health:0};
+    const oH=((e.out||0)/maxS)*H;const ecH=((e.eco||0)/maxS)*H;const hlH=((e.health||0)/maxS)*H;
+    const x=i*W2+W2*.18;const bw=W2*.64;
+    const mk=(y,h,fill,op)=>{if(h<0.5)return;const r=document.createElementNS('http://www.w3.org/2000/svg','rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',bw);r.setAttribute('height',h);r.setAttribute('fill',fill);r.setAttribute('rx','1.5');if(op)r.setAttribute('opacity',op);svg.appendChild(r);};
+    mk(H-oH,oH,'var(--accentL)');mk(H-oH-ecH,ecH,'var(--eco)','.85');mk(H-oH-ecH-hlH,hlH,'var(--health)','.85');
+  });
+}
+
+// ─── WEEKLY STAT MODALS ──────────────────────────────────────
+function showWeekModal(type){
+  const d=loadD();const ws=weekStart();let title='',items=[];
+  if(type==='out'){title=tr('modalWeekOut');items=(d.allOut||[]).filter(i=>(i.date||'')>=ws).map(i=>{const txt=i.text||i;const pts=i.difficulty?(i.difficulty*2):10;return txt+' +'+pts;});}
+  else if(type==='eco'){title=tr('modalWeekEco');items=(d.ecoLog||[]).filter(e=>e.date>=ws).map(e=>{const c=ECO.find(x=>x.id===e.id);return c?(lang==='en'?c.en:c.tr):e.id;});}
+  else if(type==='health'){title=tr('modalWeekHealth');items=(d.healthLog||[]).filter(h=>h.date>=ws).map(h=>{const c=HEALTH.find(x=>x.id===h.id);return c?(lang==='en'?c.en:c.tr):h.id;});}
+  else if(type==='score'){title=tr('modalWeekScore');const wh=(d.history||[]).filter(h=>h.date>=ws);items=wh.map(h=>`${h.date}  +${(h.out||0)+(h.eco||0)+(h.health||0)}`);if(!items.length)items=[lang==='en'?'No sessions this week.':'Bu hafta seans yok.'];}
+  openModal(title,`${items.length} ${lang==='en'?'items':'öğe'}`,items);
+}
+function showSessionModal(type){
+  const map={scanned:{title:tr('modalScanTitle'),items:sess.scan},weight:{title:tr('modalWtTitle'),items:sess.wt},out:{title:tr('modalOutTitle'),items:sess.out}};
+  const m=map[type];if(!m)return;
+  openModal(m.title,`${m.items.length} ${lang==='en'?'items':'öğe'}`,m.items);
+}
+function openModal(title,sub,items){
+  if(el('modalTitle'))el('modalTitle').textContent=title;if(el('modalSub'))el('modalSub').textContent=sub;if(el('modalCloseBtn'))el('modalCloseBtn').textContent=tr('modalClose');
+  const ul=el('modalList');ul.innerHTML='';
+  if(!items.length)ul.innerHTML='<li class="modal-item" style="color:var(--muted)">'+tr('nothingYet')+'</li>';
+  else items.forEach(item=>{
+    const li=document.createElement('li');li.className='modal-item';
+    // If item has points suffix like "blue jacket +10", style the +pts part
+    const m=typeof item==='string'&&item.match(/^(.*?)( \+\d+)$/);
+    if(m){
+      const txtSpan=document.createElement('span');txtSpan.textContent=m[1];
+      const ptsSpan=document.createElement('span');
+      ptsSpan.textContent=m[2].trim();
+      ptsSpan.style.cssText='font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.12em;color:var(--accent);margin-left:auto;padding-left:10px;flex-shrink:0;font-weight:300';
+      li.style.display='flex';li.style.alignItems='center';li.style.justifyContent='space-between';
+      li.appendChild(txtSpan);li.appendChild(ptsSpan);
+    } else {
+      li.textContent=typeof item==="string"?item:String(item);
+    }
+    ul.appendChild(li);
+  });
+  el('modalOverlay').classList.add('open');
+}
+function closeModal(){el('modalOverlay').classList.remove('open');}
+el('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+el('newCollOverlay').addEventListener('click',function(e){if(e.target===this)closeNewColl();});
+
+// ─── TOAST ───────────────────────────────────────────────────
+let toastTO;
+function toast(msg){const t=el('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('show'),2400);}
+
+function celebrate(){
+  const ov=el('celebrateOverlay');if(!ov)return;
+  ov.innerHTML='';ov.classList.add('active');
+  const colors=['#c9a55a','#7a5c1e','#b08a4e','#4a7c59','#3a6b7c','#d4c4a0','#e8d5a8'];
+  for(let i=0;i<24;i++){
+    const p=document.createElement('div');p.className='confetti-particle';
+    p.style.left=Math.random()*100+'%';
+    p.style.top='-10px';
+    p.style.background=colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDelay=(Math.random()*0.8)+'s';
+    p.style.animationDuration=(2+Math.random()*1.5)+'s';
+    p.style.width=(4+Math.random()*6)+'px';
+    p.style.height=p.style.width;
+    if(Math.random()>0.5)p.style.borderRadius='2px';
+    ov.appendChild(p);
+  }
+  // Glow on result cloud
+  const rc=el('resultCloudSvg');if(rc)rc.classList.add('result-glow');
+  setTimeout(()=>{ov.classList.remove('active');ov.innerHTML='';if(rc)rc.classList.remove('result-glow');},3000);
+}
+
+// ─── VOICE INPUT ─────────────────────────────────────────────
+let recognition=null,isListening=false;
+function toggleVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    toast(lang==='en'?'Voice not supported in this browser. Try Chrome.':'Bu tarayıcıda ses desteklenmiyor. Chrome deneyin.');
+    return;
+  }
+  const btn=el('voiceBtn');
+  if(isListening){if(recognition)recognition.stop();return;}
+  try{
+    recognition=new SR();
+    recognition.lang=lang==='en'?'en-US':'tr-TR';
+    recognition.interimResults=false;
+    recognition.continuous=false;
+    recognition.maxAlternatives=1;
+    recognition.onstart=()=>{
+      isListening=true;
+      if(btn)btn.classList.add('listening');
+      toast(lang==='en'?'Listening...':'Dinliyorum...');
+    };
+    recognition.onresult=(e)=>{
+      const txt=e.results[0][0].transcript;
+      const inp=el('itemInput');
+      if(inp){inp.value=txt;inp.dispatchEvent(new Event('input'));}
+      toast(lang==='en'?'Heard: "'+txt+'"':'Duydum: "'+txt+'"');
+    };
+    recognition.onend=()=>{isListening=false;if(btn)btn.classList.remove('listening');};
+    recognition.onerror=(e)=>{
+      isListening=false;if(btn)btn.classList.remove('listening');
+      const msgs={
+        'not-allowed':lang==='en'?'Microphone blocked. Check browser permissions.':'Mikrofon engellendi. Tarayıcı izinlerini kontrol et.',
+        'no-speech':lang==='en'?'No speech detected. Try again.':'Ses algılanamadı. Tekrar dene.',
+        'network':lang==='en'?'Network error. Check connection.':'Ağ hatası. Bağlantını kontrol et.',
+        'audio-capture':lang==='en'?'No microphone found.':'Mikrofon bulunamadı.'
+      };
+      if(e.error!=='aborted')toast(msgs[e.error]||(lang==='en'?'Error: '+e.error:'Hata: '+e.error));
+    };
+    recognition.start();
+  }catch(err){
+    toast(lang==='en'?'Voice failed: '+err.message:'Ses hatası: '+err.message);
+  }
+}
+
+// ─── BREATHING GUIDE ─────────────────────────────────────────
+let breathInterval=null;
+function startBreathing(){
+  clearInterval(breathInterval);
+  const hint=el('breathHint');if(!hint)return;
+  hint.classList.add('active');
+  const msgs=lang==='en'?['breathe in...','hold...','breathe out...','hold...']:['nefes al...','tut...','nefes ver...','tut...'];
+  let idx=0;
+  hint.textContent=msgs[0];
+  breathInterval=setInterval(()=>{idx=(idx+1)%4;hint.textContent=msgs[idx];},2000);
+}
+function stopBreathing(){
+  clearInterval(breathInterval);
+  const hint=el('breathHint');if(hint){hint.classList.remove('active');hint.textContent='';}
+}
+
+// ─── SHAKE TO RELEASE ────────────────────────────────────────
+let shakeReady=false,lastShake=0;
+function enableShake(){
+  shakeReady=true;
+  const hint=el('shakeHint');
+  if(hint){
+    const isMobile=/Mobi|Android|iPhone/i.test(navigator.userAgent);
+    hint.textContent=isMobile
+      ?(lang==='en'?'or shake to skip':'veya sallayarak geç')
+      :(lang==='en'?'or press space to skip':'veya boşluk tuşuyla geç');
+    setTimeout(()=>hint.classList.add('visible'),1500);
+  }
+}
+function disableShake(){
+  shakeReady=false;
+  const hint=el('shakeHint');if(hint){hint.classList.remove('visible');hint.textContent='';}
+}
+// Devicemotion listener
+if(window.DeviceMotionEvent){
+  window.addEventListener('devicemotion',function(e){
+    if(!shakeReady)return;
+    const a=e.accelerationIncludingGravity;if(!a)return;
+    const force=Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z);
+    const now=Date.now();
+    if(force>35&&now-lastShake>1000){lastShake=now;skipTimer();}
+  });
+}
+// Spacebar listener
+document.addEventListener('keydown',function(e){
+  if(!shakeReady)return;
+  if(e.code==='Space'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){
+    e.preventDefault();skipTimer();
+  }
+});
+
+// ─── WEEKLY LETTER ───────────────────────────────────────────
+function checkWeeklyLetter(){
+  const d=loadD();if(!d.name)return;
+  const lastLetter=d.lastLetter||'';
+  const ws=weekStart();
+  // Show letter if: it's a new week AND user has history AND hasn't seen letter this week
+  if(lastLetter>=ws)return;
+  const prevWeekStart=new Date();prevWeekStart.setDate(prevWeekStart.getDate()-prevWeekStart.getDay()-7);
+  const pws=prevWeekStart.toISOString().slice(0,10);
+  const weekItems=(d.allOut||[]).filter(i=>i.date&&i.date>=pws&&i.date<ws);
+  const weekEco=(d.ecoLog||[]).filter(i=>i.date&&i.date>=pws&&i.date<ws);
+  const weekHealth=(d.healthLog||[]).filter(i=>i.date&&i.date>=pws&&i.date<ws);
+  const total=weekItems.length+weekEco.length+weekHealth.length;
+  if(total===0)return; // No activity last week, skip letter
+  showWeeklyLetter(d,weekItems,weekEco,weekHealth);
+}
+function showWeeklyLetter(d,items,eco,health){
+  const name=esc(d.name||'');
+  const total=items.length+eco.length+health.length;
+  const totalPts=items.reduce((a,i)=>a+(i.autoScore||6),0)+eco.reduce((a,e)=>a+(e.score||5),0)+health.reduce((a,h)=>a+(h.score||5),0);
+  // Find hardest item (highest score collection)
+  let hardest='';
+  if(items.length){
+    const sorted=[...items].sort((a,b)=>(b.autoScore||6)-(a.autoScore||6));
+    hardest=esc(sorted[0].text||'');
+  }
+  // Date
+  const now=new Date();
+  const dateStr=now.toLocaleDateString(lang==='en'?'en-US':'tr-TR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  if(el('letterDate'))el('letterDate').textContent=dateStr;
+  if(el('letterGreeting'))el('letterGreeting').innerHTML=lang==='en'
+    ?'Your weekly <em>letter</em>'
+    :'Haftalık <em>mektubun</em>';
+  // Body
+  let body='';
+  if(lang==='en'){
+    body=`Dear ${name},\n\nLast week you let go of ${items.length} thing${items.length!==1?'s':''}.`;
+    if(eco.length)body+=` You made ${eco.length} choice${eco.length!==1?'s':''} for the planet.`;
+    if(health.length)body+=` You took care of yourself ${health.length} time${health.length!==1?'s':''}.`;
+    if(hardest)body+=`\n\nThe bravest one? Letting go of "${hardest}."`;
+    body+=`\n\nYou are ${totalPts} points lighter than you were seven days ago. That is not nothing. That is everything.`;
+  } else {
+    body=`Sevgili ${name},\n\nGeçen hafta ${items.length} şeyi bıraktın.`;
+    if(eco.length)body+=` Dünya için ${eco.length} seçim yaptın.`;
+    if(health.length)body+=` Kendine ${health.length} kez iyi baktın.`;
+    if(hardest)body+=`\n\nEn cesuru? "${hardest}" ifadesini bırakmak.`;
+    body+=`\n\nYedi gün öncesine göre ${totalPts} puan daha hafifsin. Bu az bir şey değil. Bu her şey.`;
+  }
+  if(el('letterBody'))el('letterBody').innerHTML=body.replace(/\n/g,'<br>');
+  // Stats
+  const statsEl=el('letterStats');
+  if(statsEl){
+    statsEl.innerHTML='';
+    [{n:items.length,l:lang==='en'?'released':'bırakılan'},
+     {n:eco.length,l:lang==='en'?'eco choices':'eco seçim'},
+     {n:health.length,l:lang==='en'?'health choices':'sağlık seçimi'},
+     {n:totalPts,l:lang==='en'?'points':'puan'}
+    ].forEach(s=>{
+      const sp=document.createElement('span');sp.className='letter-stat';
+      sp.innerHTML='<span class="letter-stat-num">'+s.n+'</span> '+s.l;
+      statsEl.appendChild(sp);
+    });
+  }
+  if(el('letterSign'))el('letterSign').textContent='— One Out';
+  if(el('letterCloseBtn'))el('letterCloseBtn').textContent=lang==='en'?'Start a new week':'Yeni haftaya başla';
+  el('letterOverlay').classList.add('open');
+}
+function closeLetter(){
+  el('letterOverlay').classList.remove('open');
+  const d=loadD();d.lastLetter=today();saveD(d);
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+// ─── PLACEHOLDER CYCLE ─────────────────────────────────────────
+let phIdx=0,phInterval=null;
+function startPlaceholderCycle(){
+  clearInterval(phInterval);
+  const inp=el('itemInput');if(!inp)return;
+  const phs=T[lang].placeholders||[];if(!phs.length)return;
+  inp.placeholder=phs[0];phIdx=0;
+  phInterval=setInterval(()=>{
+    if(document.activeElement===inp)return;
+    phIdx=(phIdx+1)%phs.length;
+    inp.placeholder=phs[phIdx];
+  },2200);
+}
+
+function init(){
+  const d=loadD();
+  const isFirstUse=(d.allOut||[]).length===0&&(d.allPend||[]).length===0;
+  const introPanel=el('screen-intro');
+  if(introPanel){introPanel.classList.toggle('first-use',isFirstUse);introPanel.classList.toggle('has-history',!isFirstUse);}
+  if(!d.name){showScr('setup');}
+  else{updateHeader(d);updateCloud(d.allOut.length);refreshPendChips();showScr('intro');}
+  buildCollBar();buildCollTypeGrid();buildCatGrid('eco');buildCatGrid('health');applyT();startPlaceholderCycle();updateActiveCollIndicator();
+  // Check weekly letter
+  if(d.name)setTimeout(()=>checkWeeklyLetter(),800);
+}
+init();
+</script>
+</body>
+</html>
